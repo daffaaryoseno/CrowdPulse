@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrowdPulse live walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: serious, clinical, calm; a building operator's instrument, not a toy.
+   IDEA: a ceiling thermal sensor feed that becomes a building decision, layer by layer.
+   PICTURE: a live, anonymous thermal feed of one room, later a chart and a control-room wall.
+   COLOUR and TYPE: near-black, thermal iron palette, signal orange accent; Archivo wide + Inter.
+   LAYOUT: feed on the left, narration on the right, step rail on top, Back and Next below. */
+:root{color-scheme:dark;--bg:#08090b;--bg2:#0e1013;--panel:#121518;--line:#23282d;--ink:#e9edf0;--mute:#9aa3ab;--dim:#5d666e;--sig:#ff5b2e;--ok:#6fd3b8;--warn:#ffc04a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,.brand,.big{font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-variation-settings:"wdth" 125}
+h1{font-size:clamp(26px,2.6vw,36px);line-height:1.08;margin:0 0 14px;font-weight:600;text-wrap:balance}
+h2{font-size:clamp(21px,2vw,27px);line-height:1.1;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h3{font-size:13px;margin:22px 0 8px;color:var(--mute);font-weight:600}
+p{margin:0 0 12px;color:#c9d0d6}
+.lede{font-size:16px}
+small,.note{font-size:13px;color:var(--dim)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+.top{display:flex;align-items:center;gap:16px;padding:12px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-size:17px;font-weight:600;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--sig);box-shadow:0 0 12px var(--sig);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.site{color:var(--mute);font-size:13px}
+.clock{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink);font-size:14px;white-space:nowrap}
+.clock span{color:var(--dim);margin-left:8px}
+.rail{display:flex;gap:4px;overflow-x:auto;padding:8px max(2vw,14px);border-bottom:1px solid var(--line);scrollbar-width:none}
+.rail button{flex:none;background:none;border:1px solid transparent;border-radius:999px;padding:8px 14px;color:var(--mute);font-size:13.5px;min-height:38px;white-space:nowrap}
+.rail button:hover{color:var(--ink)}
+.rail button.on{color:var(--ink);border-color:var(--line);background:var(--panel)}
+.rail button.done{color:#c4cbd1}
+.rail .sep{flex:none;width:1px;background:var(--line);margin:6px 6px}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:0}
+.stagecol{padding:16px max(2vw,14px);display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
+.stage{position:relative;width:100%;aspect-ratio:16/10;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg2)}
+.seg button{background:none;border:0;padding:0 12px;min-height:38px;color:var(--mute);font-size:13px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:#1b2025;color:var(--ink)}
+select,input[type=number]{background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 10px;font-size:14px}
+input[type=number]{width:80px;font-size:16px}
+.lbl{font-size:12.5px;color:var(--dim)}
+aside{padding:22px max(2vw,18px) 18px;display:flex;flex-direction:column;overflow:auto;max-height:calc(100vh - 110px);position:sticky;top:0}
+.pbody{flex:1}
+.nav{display:flex;gap:10px;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 16px;min-height:44px;font-size:14px;color:var(--ink)}
+.btn:hover{border-color:#3a4148}
+.btn.pri{background:var(--sig);border-color:var(--sig);color:#120500;font-weight:600}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:36px;font-size:13px;padding:0 12px}
+.nav .next{margin-left:auto}
+.layers{list-style:none;padding:0;margin:16px 0;display:grid;gap:6px}
+.layers button{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:baseline}
+.layers button:hover{border-color:#3a4148}
+.layers b{font-weight:600;font-size:14px}
+.layers span{color:var(--mute);font-size:13px}
+.kpi{display:flex;align-items:baseline;gap:12px;margin:14px 0}
+.big{font-size:56px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .u{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 4px}
+th{text-align:left;color:var(--dim);font-weight:500;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+td{padding:7px 8px 7px 0;border-bottom:1px solid #191d21;vertical-align:top;color:#cdd3d8}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.card .t{font-size:12.5px;color:var(--dim);margin-bottom:4px}
+.pipe{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0}
+.pipe .card{margin:0}
+.pipe .arr{text-align:center;color:var(--dim);font-size:13px;line-height:1}
+code{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffd0bf;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0}
+.row b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tog{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:0 12px;min-height:36px;font-size:13px;color:var(--mute)}
+.tog.on{color:var(--ink);border-color:var(--sig);background:#24130d}
+.log{display:grid;gap:6px;font-size:13px}
+.log .e{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid #191d21}
+.log .tm{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.log .ph{font-weight:600;color:var(--ink);margin-right:6px}
+.log .tg{display:inline-block;margin-top:3px;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 8px}
+.log .tg.h{color:var(--warn);border-color:#5a4718}
+.log .tg.x{color:#ff8e70;border-color:#5a2618}
+.log .tg.a{color:var(--ok);border-color:#1d4a3f}
+.empty{color:var(--dim);font-size:13px;padding:6px 0}
+.pend{border:1px solid #5a4718;background:#1a150a;border-radius:10px;padding:12px;margin:8px 0}
+.pend p{color:var(--ink);margin-bottom:8px;font-size:14px}
+.pend .who{font-size:12px;color:var(--warn);margin-bottom:4px}
+.pend .bs{display:flex;gap:8px;flex-wrap:wrap}
+.ask{display:grid;gap:6px}
+.ask button{text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;color:#cdd3d8;min-height:40px}
+.ask button:hover{border-color:#3a4148}
+.ans{font-size:13px;border-left:2px solid var(--line);padding:4px 0 4px 10px;margin:6px 0}
+.ans.no{border-color:var(--sig)}.ans.ok{border-color:var(--ok)}
+.ans b{display:block;color:var(--ink);font-weight:500}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+.loop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+.loop div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px;color:var(--mute)}
+.loop b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:2px}
+.phone{width:260px;max-width:100%;margin:12px auto;border:1px solid #2f353b;border-radius:34px;padding:12px;background:#050607;box-shadow:0 20px 50px #0008}
+.phone .scr{background:#0f1215;border-radius:24px;padding:18px 14px;min-height:420px}
+.phone .hd{font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-weight:600;font-size:16px;margin-bottom:2px}
+.phone .sub{font-size:11.5px;color:var(--dim);margin-bottom:12px}
+.phone .it{display:grid;grid-template-columns:10px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #1c2126;font-size:13px}
+.phone .it i{width:8px;height:8px;border-radius:50%;margin-top:6px}
+.phone .it b{font-weight:600;display:block}
+.phone .it span{color:var(--mute);font-size:12px}
+.bar{height:8px;background:#1b2025;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mute)}
+.bars .r{display:grid;grid-template-columns:120px 1fr 44px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.bars .r b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.day{display:grid;gap:6px;margin:12px 0}
+.day button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:96px 1fr;gap:10px}
+.day button.on{border-color:var(--sig);background:#1c110c}
+.day .when{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.day .what{font-size:13.5px}
+.day .what span{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+ul.safe{padding-left:18px;margin:8px 0;font-size:13.5px;color:#c9d0d6}
+ul.safe li{margin:4px 0}
+.form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.stagecol{border-right:0;border-bottom:1px solid var(--line)}aside{max-height:none;position:static}}
+@media(max-width:520px){.clock span{display:none}.layers button{grid-template-columns:1fr;gap:2px}.loop{grid-template-columns:repeat(2,minmax(0,1fr))}.big{font-size:44px}.day button{grid-template-columns:1fr;gap:2px}.stage{aspect-ratio:4/3}.stage.tall{aspect-ratio:3/4}}
+@media(prefers-reduced-motion:reduce){.brand i{animation:none}}
+.stage canvas{touch-action:pan-y}
+.stage.netv{aspect-ratio:16/10}
+@media(max-width:600px){.stage.netv{aspect-ratio:4/5}}
+.pbody.anim>*{animation:pin .55s cubic-bezier(.2,.7,.2,1) both}
+.pbody.anim>*:nth-child(2){animation-delay:.05s}.pbody.anim>*:nth-child(3){animation-delay:.1s}.pbody.anim>*:nth-child(4){animation-delay:.15s}.pbody.anim>*:nth-child(5){animation-delay:.2s}.pbody.anim>*:nth-child(6){animation-delay:.25s}.pbody.anim>*:nth-child(n+7){animation-delay:.3s}
+@keyframes pin{from{opacity:0;transform:translateY(14px)}}
+.stage.swap{animation:sin .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes sin{from{opacity:.15}}
+.log .e.new{animation:lin .9s ease-out both}
+@keyframes lin{from{opacity:0;transform:translateY(-8px);background:#24130d}}
+@media(prefers-reduced-motion:reduce){.pbody.anim>*,.stage.swap,.log .e.new{animation:none}}
+.mode{margin-left:12px}
+.mode button.on{background:var(--sig);color:#120500;font-weight:600}
+.auto .rail,.auto .nav{display:none}
+.acap{display:none;padding:2px 2px 4px;min-height:96px}
+.auto .acap{display:block}
+.acap small{display:block;font-size:12px;color:var(--sig);font-weight:600;letter-spacing:.04em;margin-bottom:4px}
+.acap b{display:block;font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-variation-settings:"wdth" 125;font-weight:600;font-size:clamp(19px,2vw,27px);line-height:1.12;margin-bottom:6px}
+.acap span{display:block;color:#c9d0d6;font-size:14px;max-width:62em}
+.acap .pr{height:2px;background:var(--line);margin-top:10px;border-radius:2px;overflow:hidden}.acap .pr i{display:block;height:100%;width:0;background:var(--sig)}
+.acap.in>*{animation:pin .6s cubic-bezier(.2,.7,.2,1) both}.acap.in>b{animation-delay:.06s}.acap.in>span{animation-delay:.12s}
+.beats{display:grid;gap:4px;margin:14px 0}
+.bt{font:inherit;text-align:left;background:none;cursor:pointer;min-height:44px;position:relative;display:grid;grid-template-columns:74px 1fr;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;color:var(--mute);overflow:hidden}
+.bt .when{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
+.bt:hover{border-color:#3a4148;color:var(--ink)}.bt.done{color:#c4cbd1}.bt.on{color:var(--ink);border-color:var(--sig);background:#1c110c}.bt.on .when{color:var(--sig)}
+.bt i{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--sig)}
+@media(prefers-reduced-motion:reduce){.acap.in>*{animation:none}}
+.auto .wrap{grid-template-columns:minmax(0,1fr)}
+.auto .stagecol{border-right:0}
+.auto aside{position:static;max-height:none;padding-top:4px;overflow:visible}
+.auto .beats{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}
+.auto .bt{flex:1 0 118px;grid-template-columns:1fr;gap:2px;font-size:12.5px;padding:8px 10px}
+.auto .stage.netv{aspect-ratio:16/9}
+@media(max-width:600px){.auto .stage.netv{aspect-ratio:4/5}}
+.auto .stage.pipev{aspect-ratio:16/9}
+@media(max-width:600px){.auto .stage.pipev{aspect-ratio:9/16}}
+.watch{margin:2px 0 12px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>CrowdPulse</div>
+  <div class="site">Fulton Commons, Brooklyn · live walkthrough · simulated data</div>
+  <div class="seg mode" role="group" aria-label="Demo mode"><button data-mode="auto" class="on">Watch it run</button><button data-mode="hand">Try it yourself</button></div>
+  <div class="clock" id="clock">9:14 PM<span>Mon 7 Dec · finals week</span></div>
+</header>
+<nav class="rail" id="rail" aria-label="Walkthrough steps"></nav>
+<div class="wrap">
+  <section class="stagecol">
+    <div class="acap" id="acap" aria-live="polite"></div>
+    <div class="stage" id="stage"><canvas id="cv" aria-label="Live simulated thermal sensor feed"></canvas></div>
+    <div class="sbar" id="sbar"></div>
+    <p class="note" style="margin:0">Fictional building, simulated data. The sensors see heat only, so no one can be identified.</p>
+  </section>
+  <aside>
+    <div class="pbody" id="panel"></div>
+    <div class="nav"><button class="btn" id="prev">Back</button><button class="btn pri next" id="next">Next</button></div>
+  </aside>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(7);
+
+/* ---------- spaces and model ---------- */
+const PROF={
+ study:[0,0,0,0,0,0,0,.03,.12,.3,.4,.45,.4,.45,.55,.6,.55,.5,.55,.7,.85,.9,.8,.35],
+ lounge:[.15,.05,0,0,0,0,0,0,.08,.15,.2,.25,.35,.3,.3,.35,.4,.5,.6,.7,.65,.6,.5,.35],
+ gym:[0,0,0,0,0,0,.02,.6,.7,.5,.3,.25,.35,.3,.25,.35,.55,.8,1.05,.95,.6,.45,.3,.12],
+ laundry:[.1,0,0,0,0,0,0,.05,.2,.4,.6,.5,.4,.4,.5,.6,.6,.5,.6,.7,.8,.7,.5,.3],
+ party:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.1,.15,.15,.15,.1,.05],
+ roof:[0,0,0,0,0,0,0,0,0,0,0,.05,.08,.08,.06,.04,.03,0,0,0,0,0,0,0],
+ lobby:[.05,.02,0,0,0,0,.02,.15,.45,.5,.3,.25,.4,.35,.25,.3,.4,.55,.6,.5,.35,.25,.2,.1]};
+const SP=[
+ {id:'lb',name:'Lounge B',type:'lounge',cap:16,comfy:10,w:11,sensor:'Thermal sensor TS-04',bac:1},
+ {id:'sl2',name:'Study Lounge 2',type:'study',cap:30,comfy:24,w:15,sensor:'Thermal sensor TS-07',bac:2},
+ {id:'sl3',name:'Study Lounge 3',type:'study',cap:30,comfy:22,w:15,sensor:'Thermal sensor TS-08',bac:3},
+ {id:'gym',name:'Gym',type:'gym',cap:22,comfy:16,w:16,sensor:'Thermal TS-01 and door DC-01',bac:4},
+ {id:'lau',name:'Laundry',type:'laundry',cap:12,comfy:8,w:10,sensor:'Door counter DC-02',bac:5},
+ {id:'party',name:'Party Room',type:'party',cap:49,comfy:40,w:18,sensor:'Thermal sensor TS-02',bac:6},
+ {id:'roof',name:'Rooftop Terrace',type:'roof',cap:60,comfy:45,w:22,sensor:'Wi-Fi count WF-01',bac:7},
+ {id:'lobby',name:'Lobby and mail',type:'lobby',cap:50,comfy:30,w:20,sensor:'Thermal TS-03 and door DC-03',bac:8}];
+const B={};SP.forEach((s,i)=>{B[s.id]=s;s.seed=i*1.7+.4;s.h=s.w/1.6;s.agents=[];s.cd=0;s.ins=0;s.outs=0;s.st={};s.hist=new Int16Array(1440).fill(-1);s.count=0;s.raw=0;s.zeroSince=null;layout(s)});
+
+const S={step:0,track:'bld',room:'lb',focus:'lb',min:21*60+14,speed:.1,sensor:'thermal',view:'raw',pal:'iron',finals:true,rain:false,party:false,outage:false,fail:null,alarm:false,
+ buffered:0,frames:184322,layout:'net',cview:'net',auto:true,autoI:-1,autoT:0,autoFocus:null,autoNote:'',autoDone:0,transients:14,log:[],logV:0,pend:[],tickets:[],overflow:false,packets:[],tab:'bms',asked:[],dayI:-1,playing:null,ovAsked:false};
+
+function inParty(m){const h=(m/60)%24;return S.party&&h>=19.5&&h<23.5}
+function base(sp,m){
+ m=((m%1440)+1440)%1440;const p=PROF[sp.type],h=m/60,i=Math.floor(h),f=h-i;let v=p[i]*(1-f)+p[(i+1)%24]*f;
+ if(S.finals){if(sp.type=='study')v*=1.3;if(sp.type=='lounge')v*=1.1}
+ if(S.rain){if(sp.type=='roof')v*=.1;else if(sp.type!='laundry'&&sp.type!='party')v*=1.12}
+ let r=Math.max(0,v*sp.comfy);
+ if(sp.type=='party'&&inParty(m))r=sp.cap*.97;
+ if(S.alarm)r=0;
+ return r}
+const noise=(sp,m)=>Math.sin(m/37+sp.seed)*.035+Math.sin(m/11.3+sp.seed*2)*.025+Math.sin(m/97+sp.seed*3)*.02;
+function target(sp,m){const b=base(sp,m);if(sp.type=='party'&&inParty(m))return Math.round(b);return Math.max(0,Math.round(b*(1+noise(sp,m))))}
+function fmt(m){m=((Math.round(m)%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60;const ap=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap}
+function fmtH(m){m=((Math.round(m)%1440)+1440)%1440;let h=Math.floor(m/60);const ap=h<12?'AM':'PM';h=h%12||12;return h+' '+ap}
+const ceil15=m=>Math.ceil(m/15)*15, ceil30=m=>Math.ceil(m/30)*30;
+function nextArrival(sp,m){for(let t=m+5;t<m+1440;t+=5)if(base(sp,t)>=1)return ceil30(t);return m+1440}
+function quieterAfter(sp,m){for(let t=m+30;t<m+720;t+=5)if(base(sp,t)<sp.comfy*.7)return ceil30(t);return m+120}
+function conf(sp){return S.fail==sp.id||S.outage?'Low':sp.id=='roof'?'Medium':'High'}
+function peakTomorrow(sp){let b=0,bt=0;for(let t=0;t<1440;t+=15){const v=base(sp,t);if(v>b){b=v;bt=t}}return{v:Math.round(b),t:bt}}
+
+/* ---------- room layout ---------- */
+function layout(sp){
+ const W=sp.w,H=sp.h,r=rng(sp.bac*97),F=[],P=[];
+ const add=(fx,fy,fw,fh,t)=>F.push({x:fx*W,y:fy*H,w:fw*W,h:fh*H,t});
+ const T=sp.type;
+ if(T=='lounge'){add(.08,.14,.36,.12,'sofa');add(.54,.14,.36,.12,'sofa');add(.05,.38,.08,.36,'sofa');add(.22,.44,.2,.18,'table');add(.6,.46,.24,.26,'table');add(.92,.08,.04,.06,'lamp')}
+ if(T=='study'){for(let c=0;c<3;c++)for(let q=0;q<3;q++)add(.1+c*.29,.16+q*.25,.2,.08,'desk');add(.03,.06,.04,.06,'lamp');add(.93,.06,.04,.06,'lamp')}
+ if(T=='gym'){for(let i=0;i<6;i++)add(.06+i*.15,.07,.08,.14,'machine');for(let i=0;i<4;i++)add(.12+i*.2,.44,.09,.07,'machine');add(.58,.68,.34,.2,'mat')}
+ if(T=='laundry'){for(let i=0;i<8;i++)add(.05+i*.115,.05,.1,.16,'washer');add(.3,.55,.4,.14,'table')}
+ if(T=='party'){for(let i=0;i<6;i++)add(.14+(i%3)*.3,.22+Math.floor(i/3)*.34,.1,.15,'table');add(.82,.06,.14,.08,'lamp')}
+ if(T=='roof'){for(let i=0;i<5;i++)add(.05+i*.2,.04,.1,.06,'planter');add(.1,.5,.2,.06,'sofa');add(.6,.55,.22,.06,'sofa')}
+ if(T=='lobby'){add(.03,.14,.05,.6,'mail');add(.68,.12,.22,.08,'desk');add(.3,.3,.18,.08,'sofa');add(.3,.55,.18,.08,'sofa')}
+ F.forEach(f=>{
+  if(f.t=='sofa'){const L=Math.max(f.w,f.h),n=Math.floor(L/.8);for(let i=0;i<n;i++)P.push(f.w>=f.h?{x:f.x+(i+.5)*f.w/n,y:f.y+f.h/2}:{x:f.x+f.w/2,y:f.y+(i+.5)*f.h/n})}
+  if(f.t=='desk'){const n=Math.max(2,Math.floor(f.w/.9));for(let i=0;i<n;i++){const x=f.x+(i+.5)*f.w/n;P.push({x,y:f.y-.35},{x,y:f.y+f.h+.35})}}
+  if(f.t=='table'){const per=2*(f.w+f.h),n=Math.max(4,Math.floor(per/.9));for(let i=0;i<n;i++){const a=i/n*Math.PI*2;P.push({x:f.x+f.w/2+Math.cos(a)*(f.w/2+.4),y:f.y+f.h/2+Math.sin(a)*(f.h/2+.4)})}}
+  if(f.t=='machine')P.push({x:f.x+f.w/2,y:f.y+f.h/2});
+  if(f.t=='washer')P.push({x:f.x+f.w/2,y:f.y+f.h+.45});
+ });
+ const need=Math.ceil(sp.cap*1.3)+6;let g=0;
+ while(P.length<need&&g++<4000){const x=.7+r()*(W-1.4),y=.8+r()*(H-1.6);if(F.some(f=>x>f.x-.3&&x<f.x+f.w+.3&&y>f.y-.3&&y<f.y+f.h+.3))continue;if(P.some(p=>Math.hypot(p.x-x,p.y-y)<.7))continue;P.push({x,y})}
+ sp.furn=F;sp.spots=P.filter(p=>p.x>.3&&p.x<W-.3&&p.y>.3&&p.y<H-.3).map(p=>({...p,taken:false}));
+ sp.door={x:W*.5,y:H+.2};sp.door2={x:-.2,y:H*.62};sp.bgc={};
+}
+
+/* ---------- agents ---------- */
+function freeSpot(sp){const f=sp.spots.filter(s=>!s.taken);return f.length?f[Math.floor(R()*f.length)]:null}
+function spawn(sp,instant){
+ const s=freeSpot(sp);if(!s)return;s.taken=true;
+ const a={x:sp.door.x,y:sp.door.y,spot:s,state:'enter',path:[{x:sp.door.x,y:Math.min(sp.h-.6,s.y+.1)},{x:s.x,y:s.y}],ph:R()*6,dev:R()<.45?2:1,age:0,hot:sp.type=='gym'};
+ if(instant){a.x=s.x;a.y=s.y;a.path=[];a.state='stay';a.age=9}
+ sp.agents.push(a);sp.ins++}
+function leave(sp,a,instant){
+ if(a.spot)a.spot.taken=false;a.spot=null;
+ if(instant){a.state='gone';sp.outs++;return}
+ a.state='leave';a.path=[{x:sp.door.x,y:Math.min(sp.h-.6,a.y)},{x:sp.door.x,y:sp.door.y+.3}]}
+function passThrough(sp){
+ const fromSide=R()<.5,a={state:'pass',ph:R()*6,dev:1,age:0,x:0,y:0,path:[]};
+ const mid={x:sp.w*.5,y:sp.h*.72},s=sp.door2,d=sp.door;
+ if(fromSide){a.x=s.x;a.y=s.y;a.path=[mid,{x:d.x,y:d.y+.3}]}else{a.x=d.x;a.y=d.y;a.path=[mid,{x:s.x-.3,y:s.y}]}
+ sp.agents.push(a)}
+function settle(sp){ // used after a time jump: put the right number of people in place
+ sp.agents.forEach(a=>{if(a.spot)a.spot.taken=false});sp.agents=[];const t=target(sp,S.min);for(let i=0;i<t;i++)spawn(sp,true);sp.ins=t;sp.outs=0}
+function stepAgents(sp,dt){
+ const tgt=Math.max(0,Math.min(sp.cap,(pipeOn()&&sp.id==S.room?0:target(sp,S.min))+(sp.bias||0)));
+ const live=sp.agents.filter(a=>a.state=='enter'||a.state=='stay');
+ const diff=tgt-live.length;sp.cd-=dt;
+ if(Math.abs(diff)>3){if(diff>0)for(let i=0;i<diff-2;i++)spawn(sp,true);else{const st=live.filter(a=>a.state=='stay');for(let i=0;i<-diff-2&&i<st.length;i++)leave(sp,st[i],true)}}
+ else if(diff!==0&&sp.cd<=0){if(diff>0)spawn(sp,false);else{const st=live.filter(a=>a.state=='stay');if(st.length)leave(sp,st[Math.floor(R()*st.length)],false)}sp.cd=(.5+R()*.9)/Math.max(1,S.speed)}
+ const pr={lobby:.06,lounge:.012,study:.008,gym:.006,laundry:.01,party:.01,roof:.004}[sp.type];
+ if(!S.alarm&&R()<pr*dt*(live.length?1.4:.4))passThrough(sp);
+ for(const a of sp.agents){
+  a.age+=dt;
+  if(a.path.length){const p=a.path[0],dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),v=(a.state=='pass'?1.35:1.1)*dt;
+   if(d<=v){a.x=p.x;a.y=p.y;a.path.shift()}else{a.x+=dx/d*v;a.y+=dy/d*v}
+   if(!a.path.length){if(a.state=='enter')a.state='stay';else if(a.state=='leave'){a.state='gone';sp.outs++}else if(a.state=='pass'){a.state='gone';S.transients++}}}
+ }
+ sp.agents=sp.agents.filter(a=>a.state!='gone');
+ sp.count=sp.agents.filter(a=>a.state!='pass').length;
+ sp.raw=sp.agents.length;
+}
+
+/* ---------- agent reasoning ---------- */
+function log(m,sp,ph,text,tag,cls){S.log.unshift({t:fmt(m),sp:sp?sp.name:'Building',ph,text,tag,cls});S.log.length=Math.min(S.log.length,80);S.logV++}
+function addPend(m,sp,kind,text,who,opts){if(S.pend.some(p=>p.kind==kind&&p.sp==sp.id))return;S.pend.unshift({id:Math.random().toString(36).slice(2),m,sp:sp.id,kind,text,who,opts});log(m,sp,'Reason',text,who=='Hall manager'?'Manager decides':'Sent to staff, who decide','h');S.logV++}
+function think(m,prev){
+ if(S.alarm){if(!S.st_alarm){S.st_alarm=1;log(m,null,'Act','Fire alarm active. The BMS smoke-control sequence has priority. CrowdPulse has paused every suggestion and is reporting counts only, to help staff confirm rooms are clearing.','Safety override','x')}return}
+ S.st_alarm=0;
+ for(const sp of SP){
+  const c=sp.count,st=sp.st,pct=Math.round(c/sp.comfy*100);
+  if(S.fail==sp.id){if(!st.fail){st.fail=1;log(m,sp,'Monitor',`${sp.sensor.split(' and')[0]} has been silent for 3 minutes. Confidence set to low. The BMS falls back to its normal schedule for this room until the sensor recovers.`,'Health check','h')}continue}
+  else if(st.fail){st.fail=0;log(m,sp,'Monitor','Sensor back online. Counts cross-checked against the door counter and CO₂; confidence restored to high.','Health check','a')}
+  if(c==0){if(sp.zeroSince==null)sp.zeroSince=m;
+   if(m-sp.zeroSince>=120&&!st.empty&&sp.type!='roof'){st.empty=1;const u=nextArrival(sp,m);
+    log(m,sp,'Act',`Empty for 2 hours and forecast to stay empty until ${fmt(u)}. Told the BMS the room is unoccupied and suggested letting it drift 4°F and dropping ventilation to the minimum.`,'Automatic, within approved limits','a')}}
+  else{sp.zeroSince=null;if(st.empty){st.empty=0;log(m,sp,'Monitor','People arrived. Status set to occupied in the BMS.','Automatic','a')}}
+  if(c<=1&&!st.pre){let arr=null;for(let t=m+5;t<=m+75;t+=5)if(base(sp,t)>=sp.comfy*.6&&base(sp,t)>=3){arr=t;break}
+   if(arr){st.pre=1;const a=ceil15(arr);log(m,sp,'Act',`Forecast shows about ${Math.round(base(sp,a))} people by ${fmt(a)}. Asked the BMS to start ventilation at ${fmt(a-15)}, ahead of arrivals, instead of waiting for CO₂ to rise.`,'Automatic','a')}}
+  if(c>=sp.comfy*.9&&!st.busy&&sp.type!='party'){st.busy=1;const q=quieterAfter(sp,m);sp.quiet=q;
+   log(m,sp,'Act',`${sp.name} is at ${pct}% of comfortable capacity. The resident app now shows "Busy, quieter after ${fmtH(q).replace(' ',' ')}".`,'Automatic','a')}
+  if(c<sp.comfy*.7)st.busy=0;
+  if(c>=sp.cap*.95&&!st.fire){st.fire=1;addPend(m,sp,'fire',`${sp.name} is at ${Math.round(c/sp.cap*100)}% of its fire-code capacity (${c} of ${sp.cap}).`,'Front desk staff',['Send staff to manage entry','Acknowledge, no action'])}
+  if(c<sp.cap*.8)st.fire=0;
+ }
+ if(S.finals&&!S.ovAsked&&B.sl2.count>=B.sl2.comfy*.9&&B.sl3.count>=B.sl3.comfy*.9){S.ovAsked=true;
+  addPend(m,B.sl2,'overflow','Finals week: Study Lounges 2 and 3 are both near full and forecast to stay that way until midnight. Open Seminar Room 1B as an overflow study room until 2 AM?','Hall manager',['Open the overflow room','Keep it closed'])}
+ if(prev<1380&&m>=1380){const v=gymVisits();if(v>=120){S.tickets.unshift({t:fmt(m),text:`Gym deep clean before 7 AM (${v} visits today)`});log(m,B.gym,'Act',`The gym logged ${v} visits today. Created a cleaning ticket for the morning shift.`,'Ticket created','a')}}
+}
+function gymVisits(){let s=0;const h=B.gym.hist;for(let i=0;i<Math.min(1440,S.min);i++)s+=Math.max(0,h[i]);return Math.round(s/60)}
+
+/* ---------- clock ---------- */
+function fillHist(){for(const sp of SP){sp.hist.fill(-1);for(let m=0;m<Math.floor(S.min);m++)sp.hist[m]=target(sp,m);
+ let z=null;for(let m=Math.floor(S.min)-1;m>=0;m--){if(sp.hist[m]>0)break;z=m}sp.zeroSince=z===0?-10:z;}}
+function jump(m){S.min=m;S.packets=[];S.buffered=0;S.pend=S.pend.filter(()=>false);S.ovAsked=false;SP.forEach(sp=>{sp.st={};settle(sp)});fillHist();SP.forEach(sp=>sp.count=sp.agents.length);lastMin=Math.floor(m);think(lastMin,lastMin-1)}
+let lastMin=Math.floor(S.min);
+function tick(dt){
+ S.min+=dt*S.speed;S.frames+=dt*2*SP.length;
+ if(S.min>=1440){S.min-=1440;lastMin-=1440;SP.forEach(sp=>{sp.hist.fill(-1);sp.st={}});S.tickets=[];S.ovAsked=false;S.overflow=false}
+ SP.forEach(sp=>stepAgents(sp,dt));
+ const m=Math.floor(S.min);
+ if(m!==lastMin){
+  for(let k=lastMin+1;k<=m;k++)SP.forEach(sp=>{if(k>=0&&k<1440)sp.hist[k]=sp.count});
+  const f=B[S.focus];
+  const pk={space:f.id,ts:fmt(m),count:f.count,confidence:conf(f).toLowerCase()};
+  if(S.outage){S.buffered++;pk.q=1}
+  S.packets.unshift(pk);S.packets.length=Math.min(S.packets.length,6);
+  think(m,lastMin);lastMin=m;
+ }
+}
+
+/* ---------- thermal rendering ---------- */
+const PALS={
+ iron:[[0,'#04050a'],[.2,'#141a4a'],[.38,'#3d1f7a'],[.55,'#a0275e'],[.68,'#ff5b2e'],[.82,'#ffb347'],[1,'#fffbe6']],
+ rainbow:[[0,'#050a3a'],[.2,'#0b3ea8'],[.38,'#0aa3c2'],[.52,'#36d08a'],[.66,'#d9e637'],[.8,'#ff8c1a'],[.92,'#ff2a2a'],[1,'#ffffff']],
+ teal:[[0,'#010605'],[.45,'#06302d'],[.7,'#139e92'],[.88,'#3ff0dc'],[1,'#effffc']]};
+const LUT={};
+for(const k in PALS){const st=PALS[k],L=new Uint8Array(256*3);const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ for(let i=0;i<256;i++){const v=i/255;let j=0;while(j<st.length-2&&v>st[j+1][0])j++;const a=st[j],b=st[j+1],f=(v-a[0])/(b[0]-a[0]),A=hx(a[1]),Bc=hx(b[1]);for(let c=0;c<3;c++)L[i*3+c]=A[c]+(Bc[c]-A[c])*f}LUT[k]=L}
+function bgMap(sp,GW,GH){
+ const key=GW+'x'+GH;if(sp.bgc[key])return sp.bgc[key];
+ const amb=sp.type=='roof'?5:21,b=new Float32Array(GW*GH),cs=sp.w/GW;
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let t=amb+Math.sin(x*.21+sp.seed)*.25+Math.cos(y*.27)*.25-(y/GH)*.6;
+  if(x<2||y<2||x>GW-3||y>GH-3)t-=1.6;
+  if(y<2&&sp.type!='roof'&&(Math.floor(x/(GW/5))%2==0))t-=3.5;
+  if(y>=2&&y<4&&sp.type!='roof'&&sp.type!='gym'&&(Math.floor(x/(GW/5))%2==0))t+=6;
+  b[y*GW+x]=t}
+ for(const f of sp.furn){const d={sofa:2.2,table:-1.4,desk:-1.2,lamp:11,machine:3,mat:-1,washer:1.5,planter:-2,mail:-1.6}[f.t]||0;
+  for(let y=Math.floor(f.y/cs);y<Math.ceil((f.y+f.h)/cs);y++)for(let x=Math.floor(f.x/cs);x<Math.ceil((f.x+f.w)/cs);x++)if(x>=0&&y>=0&&x<GW&&y<GH)b[y*GW+x]+=d}
+ return sp.bgc[key]=b}
+const bufs={};
+function heat(sp,GW,GH,t){
+ const key=sp.id+GW;let o=bufs[key];
+ if(!o){const c=document.createElement('canvas');c.width=GW;c.height=GH;o=bufs[key]={c,x:c.getContext('2d'),img:null,b:new Float32Array(GW*GH)};o.img=o.x.createImageData(GW,GH)}
+ const b=o.b,cs=sp.w/GW;b.set(bgMap(sp,GW,GH));
+ if(sp.type=='laundry'){const n=washersInUse();sp.furn.filter(f=>f.t=='washer').slice(0,n).forEach(f=>{for(let y=Math.floor(f.y/cs);y<Math.ceil((f.y+f.h)/cs);y++)for(let x=Math.floor(f.x/cs);x<Math.ceil((f.x+f.w)/cs);x++)if(x<GW&&y<GH)b[y*GW+x]+=6})}
+ const failed=S.fail==sp.id;
+ if(!failed)for(const a of sp.agents){
+  const ox=Math.sin(t*.4+a.ph)*.015,oy=Math.cos(t*.3+a.ph)*.015;
+  const cx=(a.x+ox)/cs,cy=(a.y+oy)/cs,sg=.32/cs,Tb=a.hot?33:31;
+  const x0=Math.max(0,Math.floor(cx-3*sg)),x1=Math.min(GW-1,Math.ceil(cx+3*sg)),y0=Math.max(0,Math.floor(cy-3*sg)),y1=Math.min(GH-1,Math.ceil(cy+3*sg));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const dx=x+.5-cx,dy=y+.5-cy,d2=dx*dx+dy*dy,i=y*GW+x;
+   const g=Math.exp(-d2/(2*sg*sg)),gh=Math.exp(-d2/(2*sg*sg*.3));b[i]+=(Tb-b[i])*g;b[i]+=(35.5-b[i])*gh*.75}}
+ if(sp.heater&&!failed){const cx=sp.w*.86/cs,cy=sp.h*.32/cs,sg=.45/cs;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const ddx=(x+.5-cx)/1.3,ddy=y+.5-cy,g=Math.exp(-(ddx*ddx+ddy*ddy)/(2*sg*sg));b[y*GW+x]+=(39-b[y*GW+x])*g}}
+ const lo=sp.type=='roof'?1:16,hi=36,L=LUT[S.pal],d=o.img.data;
+ for(let i=0;i<GW*GH;i++){let v=failed?.05:((b[i]-lo)/(hi-lo));v=v<0?0:v>1?1:v;const k=(v*255|0)*3;d[i*4]=L[k];d[i*4+1]=L[k+1];d[i*4+2]=L[k+2];d[i*4+3]=255}
+ o.x.putImageData(o.img,0,0);return o.c}
+function washersInUse(){const c=B.lau.count;return Math.min(8,c?Math.round(c*.7+1):(B.lau.hist[Math.max(0,Math.floor(S.min)-20)]>0?1:0))}
+
+/* ---------- stage drawing ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');let CW=0,CH=0,DPR=1;
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);CW=r.width;CH=r.height;cv.width=CW*DPR;cv.height=CH*DPR}
+const ro=new ResizeObserver(resize);ro.observe($('#stage'));
+function txt(s,x,y,o={}){ctx.font=`${o.w||500} ${o.s||12}px ${o.f||'Inter'},system-ui,sans-serif`;ctx.fillStyle=o.c||'#e9edf0';ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'alphabetic';ctx.fillText(s,x,y)}
+function pill(s,x,y,o={}){ctx.font=`500 ${o.s||12}px Inter,system-ui`;const w=ctx.measureText(s).width+16,h=(o.s||12)+10;const X=o.a=='right'?x-w:x;ctx.fillStyle=o.bg||'rgba(8,9,11,.72)';ctx.beginPath();ctx.roundRect(X,y,w,h,h/2);ctx.fill();if(o.st){ctx.strokeStyle=o.st;ctx.lineWidth=1;ctx.stroke()}txt(s,X+8,y+h/2+.5,{s:o.s||12,c:o.c||'#e9edf0',b:'middle'});return w}
+function brackets(x,y,w,h,col,dash){ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash(dash?[3,3]:[]);const k=Math.min(w,h)*.28;
+ if(dash){ctx.strokeRect(x,y,w,h)}else{ctx.beginPath();[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([a,b,sx,sy])=>{ctx.moveTo(a,b+sy*k);ctx.lineTo(a,b);ctx.lineTo(a+sx*k,b)});ctx.stroke()}ctx.setLineDash([])}
+function drawThermal(sp,X,Y,W,H,t,opt={}){
+ const GW=opt.small?48:64,GH=opt.small?30:40;const c=heat(sp,GW,GH,t);
+ ctx.save();ctx.beginPath();ctx.rect(X,Y,W,H);ctx.clip();
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(c,X,Y,W,H);
+ ctx.fillStyle='rgba(0,0,0,.12)';for(let y=Y;y<Y+H;y+=3)ctx.fillRect(X,y,W,1);
+ const g=ctx.createRadialGradient(X+W/2,Y+H/2,Math.min(W,H)*.35,X+W/2,Y+H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=g;ctx.fillRect(X,Y,W,H);
+ const sx=W/sp.w,sy=H/sp.h;
+ if(!opt.small&&S.fail!=sp.id&&opt.boxes!==false){
+  let pl=0;for(const a of sp.agents){const px=X+a.x*sx,py=Y+a.y*sy,bw=.95*sx,bh=.95*sy;
+   if(a.state=='pass'){brackets(px-bw/2,py-bh/2,bw,bh,'rgba(200,210,220,.55)',true);if(W>500&&!pl++)pill('Passing through, not counted',px+bw/2+4,py-10,{s:11,c:'#9aa3ab'})}
+   else{brackets(px-bw/2,py-bh/2,bw,bh,a.state=='leave'?'rgba(233,237,240,.45)':'rgba(255,240,230,.85)');if(a.state=='enter'&&a.age<3)pill('+1',px+bw/2+3,py-bh/2-4,{s:11,bg:'#ff5b2e',c:'#120500'})}}
+ }
+ if(!opt.small&&S.sensor=='door'&&S.step==1){const dx=X+sp.door.x*sx,dy=Y+H-6;ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(dx-sx*1.1,dy);ctx.lineTo(dx+sx*1.1,dy);ctx.stroke();ctx.setLineDash([]);pill(`Door beam · in ${sp.ins}  out ${sp.outs}`,dx-sx*1.1,dy-30,{s:12,st:'#ffb347'})}
+ if(!opt.small&&S.sensor=='wifi'&&S.step==1){for(const a of sp.agents){for(let k=0;k<a.dev;k++){const px=X+(a.x+.35+k*.22)*sx,py=Y+(a.y-.3)*sy;ctx.fillStyle='#6fd3b8';ctx.beginPath();ctx.arc(px,py,3,0,7);ctx.fill()}}
+  if(W>500)for(const a of sp.agents.slice(0,5)){const h=((a.ph*99991)|0).toString(16).slice(-4);pill('device '+h+'…',X+(a.x+.6)*sx,Y+(a.y-.55)*sy,{s:10.5,c:'#6fd3b8'})}}
+ if(S.fail==sp.id){txt('Sensor silent',X+W/2,Y+H/2,{s:opt.small?13:20,a:'center',w:600,c:'#ffc04a',b:'middle'})}
+ ctx.restore()}
+function hud(sp,X,Y,W,H){
+ const pad=12;pill(`${sp.name} · ${sp.sensor.split(' and')[0]}`,X+pad,Y+pad,{s:12.5});
+ const live=S.fail==sp.id?'No signal':S.outage?'Live in building · uplink down':'Live';pill('● '+live,X+W-pad,Y+pad,{a:'right',s:12,c:S.fail==sp.id||S.outage?'#ffc04a':'#ff8e70'});
+ const n=S.fail==sp.id?'–':sp.count;ctx.fillStyle='rgba(8,9,11,.72)';ctx.beginPath();ctx.roundRect(X+W-pad-184,Y+H-pad-74,184,74,10);ctx.fill();
+ txt(String(n),X+W-pad-170,Y+H-pad-26,{s:40,w:600,f:'Archivo',c:'#fff'});txt(`people · ${Math.round(sp.count/sp.comfy*100)}% of comfortable`,X+W-pad-170,Y+H-pad-10,{s:11,c:'#9aa3ab'});
+ pill(`${fmt(S.min)} · heat only, no faces or IDs`,X+pad,Y+H-pad-22,{s:11.5,c:'#9aa3ab'})}
+function drawOut(sp,X,Y,W,H){
+ ctx.fillStyle='#050607';ctx.fillRect(X,Y,W,H);
+ ctx.strokeStyle='#1c2126';for(let x=X;x<X+W;x+=28){ctx.beginPath();ctx.moveTo(x,Y);ctx.lineTo(x,Y+H);ctx.stroke()}
+ const cx=X+W/2,cy=Y+H*.44;
+ txt('What leaves the building',cx,Y+H*.16,{s:14,a:'center',c:'#9aa3ab'});
+ txt(String(sp.count),cx,cy+30,{s:Math.min(150,H*.36),w:600,f:'Archivo',a:'center',c:'#fff'});
+ txt(`${sp.name} · ${fmt(S.min)} · ${sp.count} people`,cx,cy+64,{s:16,a:'center'});
+ ctx.font='13px ui-monospace,Menlo,monospace';ctx.fillStyle='#ffd0bf';ctx.textAlign='center';ctx.fillText(`{"space":"${sp.id}","ts":"${fmt(S.min)}","count":${sp.count},"confidence":"${conf(sp).toLowerCase()}"}`,cx,cy+96);
+ txt('The raw thermal frame was deleted at the gateway. It is never stored or sent.',cx,Y+H-22,{s:12.5,a:'center',c:'#5d666e'})}
+function drawChart(sp,X,Y,W,H){
+ ctx.fillStyle='#0b0d10';ctx.fillRect(X,Y,W,H);
+ const now=S.min,h1=H*.6,gap=24;
+ // today
+ const L=X+40,Rr=X+W-14,T=Y+40,Bt=Y+h1-22,ymax=Math.max(sp.cap*1.08,4);
+ const xm=m=>L+(m/1440)*(Rr-L),ym=v=>Bt-(v/ymax)*(Bt-T);
+ txt(`Today in ${sp.name}`,X+14,Y+22,{s:14,w:600});
+ txt('Actual',Rr-190,Y+22,{s:12,c:'#e9edf0'});ctx.fillStyle='#e9edf0';ctx.fillRect(Rr-204,Y+17,10,2);
+ txt('Forecast, next 2 h',Rr-120,Y+22,{s:12,c:'#ff8e70'});ctx.fillStyle='#ff5b2e';ctx.fillRect(Rr-134,Y+17,10,2);
+ ctx.strokeStyle='#1c2126';ctx.lineWidth=1;const step=ymax>40?20:ymax>16?10:5;
+ for(let v=0;v<=ymax;v+=step){ctx.beginPath();ctx.moveTo(L,ym(v));ctx.lineTo(Rr,ym(v));ctx.stroke();txt(String(v),L-8,ym(v)+4,{s:11,a:'right',c:'#5d666e'})}
+ for(let h=0;h<=24;h+=W<520?6:3){txt(h==24?'':fmtH(h*60).replace(' ',''),xm(h*60),Bt+16,{s:11,a:'center',c:'#5d666e'})}
+ const hl=(v,lab,col)=>{ctx.strokeStyle=col;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(L,ym(v));ctx.lineTo(Rr,ym(v));ctx.stroke();ctx.setLineDash([]);txt(lab,L+6,ym(v)-5,{s:11,c:col})};
+ hl(sp.cap,`Fire code ${sp.cap}`,'#a8432a');hl(sp.comfy,`Comfortable ${sp.comfy}`,'#6b747c');
+ ctx.strokeStyle='#3a4148';ctx.lineWidth=1.2;ctx.beginPath();for(let m=0;m<=1440;m+=10){const v=base(sp,m);m?ctx.lineTo(xm(m),ym(v)):ctx.moveTo(xm(m),ym(v))}ctx.stroke();
+ const e=Math.min(1440,now+120);ctx.fillStyle='rgba(255,91,46,.18)';ctx.beginPath();
+ for(let m=now;m<=e;m+=5){const f=base(sp,m),w=.8+f*.08+(m-now)/120*f*.14;ctx.lineTo(xm(m),ym(f+w))}
+ for(let m=e;m>=now;m-=5){const f=base(sp,m),w=.8+f*.08+(m-now)/120*f*.14;ctx.lineTo(xm(m),ym(Math.max(0,f-w)))}ctx.fill();
+ ctx.strokeStyle='#ff5b2e';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(xm(now),ym(sp.count));for(let m=now;m<=e;m+=5)ctx.lineTo(xm(m),ym(base(sp,m)));ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#e9edf0';ctx.lineWidth=1.8;ctx.beginPath();let st=false;for(let m=0;m<Math.min(1440,now);m++){const v=sp.hist[m];if(v<0)continue;st?ctx.lineTo(xm(m),ym(v)):ctx.moveTo(xm(m),ym(v));st=true}ctx.stroke();
+ ctx.strokeStyle='#e9edf0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xm(now),T-6);ctx.lineTo(xm(now),Bt);ctx.stroke();
+ pill('Now '+fmt(now),Math.min(xm(now)+4,Rr-100),T-8,{s:11});
+ // tomorrow
+ const T2=Y+h1+gap+18,B2=Y+H-24;txt('Tomorrow, day-ahead forecast sent to the BMS for MPC',X+14,Y+h1+gap+4,{s:13,w:600});
+ const pk=peakTomorrow(sp),bw=(Rr-L)/24;const y2max=Math.max(sp.comfy*1.3,4);
+ for(let h=0;h<24;h++){const v=base(sp,h*60+30),bh=(v/y2max)*(B2-T2),x=L+h*bw;ctx.fillStyle=v>=sp.comfy*.8?'#ff5b2e':v<.5?'#1c2126':'#4a535b';ctx.fillRect(x+2,B2-Math.max(1,bh),bw-4,Math.max(1,bh));
+  if(v>=1){const w=(.8+v*.12)/y2max*(B2-T2);ctx.strokeStyle='#9aa3ab';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+bw/2,B2-bh-w);ctx.lineTo(x+bw/2,B2-bh+w);ctx.stroke()}
+  if(h%(W<520?6:3)==0)txt(fmtH(h*60).replace(' ',''),x+bw/2,B2+15,{s:11,a:'center',c:'#5d666e'})}
+ txt(`Peak about ${pk.v} at ${fmt(pk.t)}`,Rr,Y+h1+gap+4,{s:12,a:'right',c:'#ff8e70'})}
+function drawGrid(t){
+ const cols=CW>760?4:2,rows=Math.ceil(SP.length/cols),g=8,tw=(CW-g*(cols+1))/cols,th=(CH-g*(rows+1))/rows;S.tiles=[];
+ SP.forEach((sp,i)=>{const X=g+(i%cols)*(tw+g),Y=g+Math.floor(i/cols)*(th+g);S.tiles.push({x:X,y:Y,w:tw,h:th,id:sp.id});
+  drawThermal(sp,X,Y,tw,th,t,{small:true});
+  ctx.fillStyle='rgba(8,9,11,.78)';ctx.fillRect(X,Y+th-40,tw,40);
+  const r=sp.count/sp.comfy,col=S.fail==sp.id?'#ffc04a':r>=.9?'#ff5b2e':r<.4?'#6fd3b8':'#e9edf0';
+  txt(sp.name,X+10,Y+th-22,{s:12,w:600});txt(S.fail==sp.id?'no signal':`${sp.count} of ${sp.comfy}`,X+tw-10,Y+th-22,{s:12,a:'right',c:col});
+  ctx.fillStyle='#1b2025';ctx.fillRect(X+10,Y+th-13,tw-20,4);ctx.fillStyle=col;ctx.fillRect(X+10,Y+th-13,(tw-20)*Math.min(1,sp.count/sp.cap),4);
+  if(S.focus==sp.id){ctx.strokeStyle='#ff5b2e';ctx.lineWidth=2;ctx.strokeRect(X+1,Y+1,tw-2,th-2)}
+  if(sp.st.fire){pill('Over fire-code limit',X+8,Y+8,{s:11,bg:'#ff5b2e',c:'#120500'})}else if(sp.st.busy){pill('Busy',X+8,Y+8,{s:11})}})}
+cv.addEventListener('click',e=>{if(S.step!==7||S.cview=='net'||!S.tiles)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const t=S.tiles.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);if(t){S.focus=t.id;renderPanel()}});
+
+/* ---------- live network: the whole building as a moving graph ---------- */
+const NET={hubs:{},ppl:{},pk:[],pulses:[],rip:[],dust:[],ptr:{x:-1e3,y:-1e3,in:false},hover:null,drag:null,flash:[0,0,0,0,0],labels:[],logSeen:-1,minSeen:-1,syncT:0,beat:0,msgI:0,msgT:9,msg:'',acts:0,lt:0,chips:[]};
+const OUTS=[['BMS','Building systems','Occupancy and forecasts, written as BACnet points'],['App','Resident app','Live availability for residents'],['Staff','Staff','Alerts that need a person to decide'],['Owner','Owner reports','Monthly use and energy savings'],['Audit','Audit log','Every refused request, logged']];
+const FLOORS=['roof','party','sl3','sl2','lb','lau','lobby','gym'],FLN=['Roof and 6','5','2','Ground'];
+const NETSTEPS=[0,4,7];
+const netOn=()=>S.auto&&S.track=='bld'||S.step==0||S.step==4||(S.step==7&&S.cview=='net');
+function netGeo(){const W=CW,H=CH,n=W<600,k=Math.max(.62,Math.min(1.25,Math.min(W,H)/560));
+ const cx=n?W*.5:W*.43,cy=n?H*.53:H*.56,R=n?Math.min(W*.32,H*.235):Math.min(W*.28,H*.32);
+ return{W,H,n,k,cx,cy,R,rb:R*.44}}
+function hubTarget(G,sp,i){if(S.layout=='floors'){const j=FLOORS.indexOf(sp.id),row=j>>1,col=j&1;return{x:G.cx+(col?1:-1)*G.R*.78,y:G.cy-G.R*.9+row*G.R*.6}}
+ const a=-Math.PI/2+i*Math.PI*2/SP.length;return{x:G.cx+Math.cos(a)*G.R,y:G.cy+Math.sin(a)*G.R*.92}}
+const hubR=(G,sp)=>(6+Math.sqrt(sp.cap)*1.45)*G.k;
+function newDot(fly){const a=R()*6.283,d=(140+R()*220)*(netGeo().k);return{a,r:.12+R()*1.1,w:0,life:fly?1:0,die:false,ox:0,oy:0,vx:0,vy:0,fx:fly?Math.cos(a)*d:0,fy:fly?Math.sin(a)*d:0,fp:fly?0:1,delay:fly?R()*.35:0}}
+function churn(sp,dt){const L=NET.ppl[sp.id];if(!L||S.fail==sp.id)return;const live=L.filter(p=>!p.die&&p.fp>=1);if(live.length<2||R()>dt*(6+live.length*.35))return;
+ const o=live[Math.floor(R()*live.length)],a=R()*6.283,d=(140+R()*200)*netGeo().k;o.die=true;o.out={x:Math.cos(a)*d,y:Math.sin(a)*d,p:0};L.push(newDot(true));L[L.length-1].delay=R()*.1}
+function syncPpl(sp){const L=NET.ppl[sp.id]||(NET.ppl[sp.id]=[]),live=L.filter(p=>!p.die),want=S.fail==sp.id?0:Math.min(sp.count,90);
+ while(live.length<want){const p=newDot(NET.introT>0);L.push(p);live.push(p)}
+ for(let i=want;i<live.length;i++)live[i].die=true}
+function route(e){const t=(e.text+' '+(e.tag||'')).toLowerCase();if(e.ph=='Guard')return 4;if(/decides|staff|manager|ticket|clean/.test(t))return 2;if(/bms|ventilat|hvac|temperature|pre-cool|mpc|unoccupied|occupied/.test(t))return 0;if(/app/.test(t))return 1;return 0}
+function netMsgs(){const r=s=>s.count/s.comfy,b=SP.reduce((a,s)=>r(s)>r(a)?s:a,SP[0]),q=SP.filter(s=>s.type!='roof').reduce((a,s)=>r(s)<r(a)?s:a,SP[0]),tot=SP.reduce((a,s)=>a+s.count,0);
+ return[S.alarm?'Fire alarm: counting only, every suggestion paused':null,S.outage?'Uplink down, the gateway is buffering counts':null,S.pend.length?`${S.pend.length} decision${S.pend.length>1?'s':''} waiting for a person`:null,
+  `Monitoring ${SP.length} rooms, ${tot} people right now`,`${b.name} at ${Math.round(r(b)*100)}% of comfortable`,'Forecasting the next two hours',`Quietest right now: ${q.name}`,'Writing occupancy to the building systems'].filter(Boolean)}
+function cpill(s,x,y,o={}){const sz=o.s||12;ctx.font=`${o.w||500} ${sz}px Inter,system-ui`;const w=ctx.measureText(s).width+(o.px??14),h=sz+9;ctx.fillStyle=o.bg||'rgba(8,9,11,.78)';ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();if(o.st){ctx.strokeStyle=o.st;ctx.lineWidth=1;ctx.stroke()}ctx.fillStyle=o.c||'#e9edf0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,y+.5);ctx.textBaseline='alphabetic'}
+function outPt(G,A,i,u){const c=NET.chips[i],ex=G.n?c.x+c.w/2:c.x,ey=G.n?c.y:c.y+c.h/2,qx=G.n?ex:A.x+(ex-A.x)*.55,qy=G.n?A.y+(ey-A.y)*.35:A.y+(ey-A.y)*.15,v=1-u;
+ return{x:v*v*A.x+2*v*u*qx+u*u*ex,y:v*v*A.y+2*v*u*qy+u*u*ey}}
+function netPulse(from,o,col,label){if(NET.pulses.length>24)NET.pulses.shift();NET.pulses.push({from,o,col,label,t:from?0:.42,s:.5+R()*.1})}
+function drawNet(t){
+ const G=netGeo(),dt=Math.max(.001,Math.min(.05,NET.lt?t-NET.lt:.016));NET.introT=Math.max(0,(NET.introT||0)-dt);const k=G.k,P=NET.ptr,A={x:G.cx,y:G.cy},sp1=Math.min(2.4,.7+S.speed*.35);NET.lt=t;
+ // ground
+ ctx.fillStyle='#07080a';ctx.fillRect(0,0,G.W,G.H);
+ let g=ctx.createRadialGradient(A.x,A.y,0,A.x,A.y,Math.max(G.W,G.H)*.7);g.addColorStop(0,'rgba(44,50,58,.42)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,G.W,G.H);
+ ctx.fillStyle='rgba(255,255,255,.05)';for(let x=14;x<G.W;x+=28)for(let y=14;y<G.H;y+=28)ctx.fillRect(x,y,1,1);
+ // raw signal drifting in from the edges
+ if(!NET.dust.length)for(let i=0;i<0;i++)NET.dust.push({x:R()*G.W,y:R()*G.H,v:14+R()*46,l:5+R()*16,a:.08+R()*.22});
+ ctx.lineWidth=1;for(const d of NET.dust){d.x+=d.v*dt*sp1;if(d.x>G.W+20){d.x=-24;d.y=R()*G.H}const f=Math.min(1,Math.hypot(d.x-A.x,d.y-A.y)/(G.R*.9));
+  ctx.strokeStyle=`rgba(200,210,220,${d.a*f})`;ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+d.l,d.y);ctx.stroke();ctx.fillStyle=`rgba(233,237,240,${d.a*f*1.7})`;ctx.fillRect(d.x+d.l,d.y-1,2,2)}
+ // output chips (measured first so links can attach)
+ ctx.font=`500 ${G.n?11:12.5}px Inter,system-ui`;NET.chips=OUTS.map((o,i)=>{const lab=G.n?o[0]:o[1],w=ctx.measureText(lab).width+(G.n?20:28),h=G.n?24:30;
+  return G.n?{x:G.W*(i+.5)/5-w/2,y:G.H-h-10,w,h,lab}:{x:G.W-w-14,y:G.H*(.17+i*.155)-h/2,w,h,lab}});
+ // hubs: spring toward their place, follow a drag
+ SP.forEach((sp,i)=>{let h=NET.hubs[sp.id];const T=hubTarget(G,sp,i);if(!h)h=NET.hubs[sp.id]={x:A.x+(R()-.5)*8,y:A.y+(R()-.5)*8,vx:0,vy:0,acc:R(),hl:0};
+  if(NET.drag&&NET.drag.id==sp.id&&NET.drag.moved){h.x+=(P.x-h.x)*.45;h.y+=(P.y-h.y)*.45;h.vx=h.vy=0}
+  else{h.vx+=((T.x-h.x)*30-h.vx*12)*dt;h.vy+=((T.y-h.y)*30-h.vy*12)*dt;h.x+=h.vx*dt;h.y+=h.vy*dt}
+  h.r=hubR(G,sp);syncPpl(sp)});
+ // what is under the pointer
+ NET.hover=null;if(P.in){if(Math.hypot(P.x-A.x,P.y-A.y)<30*k)NET.hover={type:'agent'};
+  NET.chips.forEach((c,i)=>{if(P.x>=c.x&&P.x<=c.x+c.w&&P.y>=c.y&&P.y<=c.y+c.h)NET.hover={type:'out',i}});
+  if(!NET.hover){let best=1e9;SP.forEach(sp=>{const h=NET.hubs[sp.id],d=Math.hypot(P.x-h.x,P.y-h.y);if(d<h.r*1.9+8&&d<best){best=d;NET.hover={type:'hub',id:sp.id}}})}}
+ if(NET.drag&&NET.drag.moved)NET.hover={type:'hub',id:NET.drag.id};
+ cv.style.cursor=NET.drag&&NET.drag.moved?'grabbing':NET.hover?'pointer':'default';
+ SP.forEach(sp=>{const h=NET.hubs[sp.id];h.hl+=((NET.hover&&NET.hover.id==sp.id||S.auto&&S.autoFocus==sp.id?1:0)-h.hl)*Math.min(1,dt*10)});
+ // floors guide
+ if(S.layout=='floors'){ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;for(let r=0;r<4;r++){const y=G.cy-G.R*.9+r*G.R*.6;ctx.beginPath();ctx.moveTo(G.cx-G.R*1.55,y+G.R*.3);ctx.lineTo(G.cx+G.R*1.55,y+G.R*.3);ctx.stroke();txt(FLN[r],G.cx-G.R*1.55,y-G.R*.2,{s:11,c:'#5d666e'})}}
+ // identity boundary
+ ctx.save();ctx.strokeStyle='rgba(255,91,46,.6)';ctx.lineWidth=1;ctx.setLineDash([4,6]);ctx.lineDashOffset=-t*3;ctx.beginPath();ctx.arc(A.x,A.y,G.rb,0,6.283);ctx.stroke();ctx.restore();
+ if(!(G.n&&S.layout=='floors'))cpill(G.n?'Only counts cross':'Identity boundary · only counts cross',A.x+Math.cos(-2.75)*G.rb,A.y+Math.sin(-2.75)*G.rb,{s:G.n?10:10.5,c:'#ff8e70',bg:'rgba(7,8,10,.9)'});
+ // spokes and output links
+ SP.forEach(sp=>{const h=NET.hubs[sp.id];ctx.strokeStyle=`rgba(200,210,220,${.11+h.hl*.4})`;ctx.lineWidth=1+h.hl;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(A.x,A.y);ctx.stroke()});
+ NET.chips.forEach((c,i)=>{NET.flash[i]=Math.max(0,NET.flash[i]-dt*1.4);ctx.strokeStyle=`rgba(200,210,220,${.08+NET.flash[i]*.45})`;ctx.lineWidth=1;ctx.beginPath();for(let u=0;u<=1.001;u+=.05){const q=outPt(G,A,i,u);u?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.stroke()});
+ // waiting for a person: amber thread from the room to Staff
+ S.pend.forEach(p=>{const h=NET.hubs[p.sp];if(!h)return;const c=NET.chips[2],ex=G.n?c.x+c.w/2:c.x,ey=G.n?c.y:c.y+c.h/2;ctx.save();ctx.strokeStyle='rgba(255,192,74,.75)';ctx.setLineDash([3,5]);ctx.lineDashOffset=-t*8;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.quadraticCurveTo((h.x+ex)/2,Math.min(h.y,ey)-30*k,ex,ey);ctx.stroke();ctx.restore()});
+ // counts travelling from each room to the agent
+ SP.forEach(sp=>{const h=NET.hubs[sp.id];if(S.fail==sp.id||!sp.count)return;h.acc+=dt*(.18+sp.count*.07)*sp1;if(h.acc>=1&&NET.pk.length<280){h.acc-=1;NET.pk.push({id:sp.id,t:0,s:.3+R()*.16,j:R()*6.283})}});
+ let held=0;NET.pk=NET.pk.filter(p=>{const h=NET.hubs[p.id];const dx=A.x-h.x,dy=A.y-h.y,dist=Math.hypot(dx,dy)||1,tb=1-G.rb/dist,hold=S.outage&&p.t>=.86;
+  if(hold){p.t=.86;held++}else p.t+=dt*p.s*sp1;if(p.t>=1){NET.beat=Math.min(1,NET.beat+.35);return false}
+  const x=h.x+dx*p.t,y=h.y+dy*p.t;
+  if(p.t<tb){ctx.fillStyle='rgba(154,163,171,.8)';for(let q=0;q<3;q++){const a=p.j+q*2.094;ctx.fillRect(x+Math.cos(a)*3.4*k-1,y+Math.sin(a)*3.4*k-1,2,2)}}
+  else{const c=hold?'#ffc04a':'#ffffff';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=9;ctx.beginPath();ctx.arc(x,y,1.9*Math.max(1,k),0,6.283);ctx.fill();ctx.shadowBlur=0}
+  return true});
+ // the agent's decisions leave for the system they change
+ if(NET.logSeen<0){NET.logSeen=S.logV;NET.acts=S.log.length}
+ if(S.logV!==NET.logSeen){const n=Math.min(3,S.logV-NET.logSeen);NET.logSeen=S.logV;for(let i=n-1;i>=0;i--){const e=S.log[i];if(!e)continue;const o=route(e),from=SP.find(s=>s.name==e.sp);
+  const col=e.ph=='Guard'?(/refused/i.test(e.tag||'')?'#ff5b2e':'#6fd3b8'):o==2?'#ffc04a':e.ph=='Learn'?'#6fd3b8':'#ffffff';NET.acts++;
+  netPulse(from?from.id:null,o,col,`${e.ph} · ${e.sp}`)}}
+ const m=Math.floor(S.min);NET.syncT-=dt;if(m!==NET.minSeen&&NET.syncT<=0){NET.minSeen=m;NET.syncT=.9;netPulse(null,0,'rgba(233,237,240,.55)',null);netPulse(null,1,'rgba(233,237,240,.55)',null)}
+ const pos=(p,u)=>{if(u<.42&&p.from){const h=NET.hubs[p.from],v=u/.42;return{x:h.x+(A.x-h.x)*v,y:h.y+(A.y-h.y)*v}}return outPt(G,A,p.o,Math.max(0,(u-.42)/.58))};
+ NET.pulses=NET.pulses.filter(p=>{p.t+=dt*p.s*Math.min(1.6,.8+S.speed*.15);if(p.t>=1){NET.flash[p.o]=1;if(p.label){NET.labels=NET.labels.filter(l=>l.o!==p.o);NET.labels.push({o:p.o,text:p.label,life:3.4,col:p.col})}return false}
+  const big=!!p.label;for(let i=9;i>=0;i--){const u=p.t-i*.016;if(u<(p.from?0:.42))continue;const q=pos(p,u);ctx.globalAlpha=(1-i/10)*(big?.9:.45);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(q.x,q.y,(big?3.2:1.8)*k*(1-i/14),0,6.283);ctx.fill()}
+  const q=pos(p,p.t);ctx.globalAlpha=1;if(big){ctx.shadowColor=p.col;ctx.shadowBlur=16;ctx.beginPath();ctx.arc(q.x,q.y,3.6*k,0,6.283);ctx.fill();ctx.shadowBlur=0}return true});
+ ctx.globalAlpha=1;
+ // ripples
+ NET.rip=NET.rip.filter(r=>{r.r+=dt*460*k;r.l-=dt*1.1;if(r.l<=0)return false;ctx.strokeStyle=`rgba(233,237,240,${r.l*.5})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.283);ctx.stroke();return true});
+ // rooms: anonymous points orbiting each room, then the room itself
+ SP.forEach(sp=>{const h=NET.hubs[sp.id],[st,col]=statusOf(sp),fail=S.fail==sp.id,cr=h.r*1.15,RR=64*k;
+  ctx.fillStyle='#e9edf0';
+  if(NET.introT>0)churn(sp,dt);
+  NET.ppl[sp.id]=NET.ppl[sp.id].filter(p=>{if(p.delay>0){p.delay-=dt;return true}if(p.fp<1)p.fp=Math.min(1,p.fp+dt*2.6);if(p.out)p.out.p=Math.min(1,p.out.p+dt*2.6);
+   p.life+=dt*(p.die?(p.out?-2.4:-1.5):1.8);if(p.die&&p.life<=0)return false;p.life=Math.min(1,p.life);
+   const e=1,rr=(h.r+5*k+p.r*cr)*e;let x=h.x+Math.cos(p.a)*rr,y=h.y+Math.sin(p.a)*rr*.92;
+   if(P.in){const dx=x+p.ox-P.x,dy=y+p.oy-P.y,d=Math.hypot(dx,dy);if(d<RR&&d>.1){const f=(RR-d)/RR;p.vx+=dx/d*f*260*dt;p.vy+=dy/d*f*260*dt}}
+   for(const r of NET.rip){const dx=x-r.x,dy=y-r.y,d=Math.hypot(dx,dy);if(Math.abs(d-r.r)<26*k&&d>.1){p.vx+=dx/d*r.l*240*dt;p.vy+=dy/d*r.l*240*dt}}
+   p.vx+=-p.ox*45*dt;p.vy+=-p.oy*45*dt;const dm=Math.exp(-dt*9);p.vx*=dm;p.vy*=dm;p.ox+=p.vx*dt;p.oy+=p.vy*dt;
+   const ei=1-Math.pow(1-p.fp,3),eo=p.out?p.out.p*p.out.p:0;x+=p.fx*(1-ei)+(p.out?p.out.x*eo:0);y+=p.fy*(1-ei)+(p.out?p.out.y*eo:0);
+   ctx.globalAlpha=Math.max(0,p.life)*(p.fp<1?.55+.45*p.fp:.92);ctx.beginPath();ctx.arc(x+p.ox,y+p.oy,1.55*k+.3,0,6.283);ctx.fill();return true});
+  ctx.globalAlpha=1;
+  const r=h.r*(1+h.hl*.06);
+  if(sp.st.fire&&!fail){const w=(t*1.2)%1;ctx.strokeStyle=`rgba(255,91,46,${1-w})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,r+6*k+w*26*k,0,6.283);ctx.stroke()}
+  ctx.shadowColor=fail?'#ffc04a':col;ctx.shadowBlur=6+h.hl*18+(st=='Busy'?8:0);ctx.fillStyle='#0d1013';ctx.beginPath();ctx.arc(h.x,h.y,r,0,6.283);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle='#2c3238';ctx.lineWidth=1;ctx.stroke();
+  ctx.lineCap='round';ctx.strokeStyle='#1f252a';ctx.lineWidth=2.6*k;ctx.beginPath();ctx.arc(h.x,h.y,r+3.5*k,0,6.283);ctx.stroke();
+  if(!fail){ctx.strokeStyle=col;ctx.beginPath();ctx.arc(h.x,h.y,r+3.5*k,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,sp.count/sp.cap));ctx.stroke()}
+  const ca=-Math.PI/2+6.283*sp.comfy/sp.cap;ctx.strokeStyle='#9aa3ab';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(h.x+Math.cos(ca)*(r+.5*k),h.y+Math.sin(ca)*(r+.5*k));ctx.lineTo(h.x+Math.cos(ca)*(r+7*k),h.y+Math.sin(ca)*(r+7*k));ctx.stroke();ctx.lineCap='butt';
+  if(fail){ctx.save();ctx.setLineDash([3,3]);ctx.strokeStyle='#ffc04a';ctx.beginPath();ctx.arc(h.x,h.y,r+3.5*k,0,6.283);ctx.stroke();ctx.restore()}
+  txt(fail?'–':String(sp.count),h.x,h.y+1,{s:Math.max(11,r*.78),w:600,f:'Archivo',a:'center',b:'middle',c:fail?'#ffc04a':'#ffffff'});
+  if(S.focus==sp.id&&S.step!=0){ctx.strokeStyle='rgba(255,91,46,.9)';ctx.lineWidth=1.2;ctx.setLineDash([2,4]);ctx.beginPath();ctx.arc(h.x,h.y,r+12*k,0,6.283);ctx.stroke();ctx.setLineDash([])}
+  cpill(sp.name,h.x,h.y+r+cr*.62+12*k,{s:G.n?10:11.5,c:h.hl>.5?'#fff':'#c4cbd1',bg:'rgba(7,8,10,.82)',px:12})});
+ // the agent
+ NET.beat=Math.max(0,NET.beat-dt*2.2);const ar=22*k;
+ g=ctx.createRadialGradient(A.x,A.y,0,A.x,A.y,ar*3.4);g.addColorStop(0,`rgba(233,237,240,${.16+NET.beat*.06})`);g.addColorStop(1,'rgba(233,237,240,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(A.x,A.y,ar*3.4,0,6.283);ctx.fill();
+ ctx.fillStyle='#111417';ctx.beginPath();ctx.arc(A.x,A.y,ar,0,6.283);ctx.fill();ctx.strokeStyle=S.alarm?'#ff5b2e':'#e9edf0';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.save();ctx.setLineDash([2,5]);ctx.lineDashOffset=-t*4;ctx.strokeStyle='rgba(233,237,240,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(A.x,A.y,ar+7*k,0,6.283);ctx.stroke();
+ ctx.setLineDash([14,40]);ctx.lineDashOffset=t*6;ctx.strokeStyle='rgba(255,91,46,.85)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(A.x,A.y,ar+12*k,0,6.283);ctx.stroke();ctx.restore();
+ for(let i=0;i<3;i++){const a=t*.25+i*2.094;ctx.fillStyle='#e9edf0';ctx.beginPath();ctx.arc(A.x+Math.cos(a)*ar*.42,A.y+Math.sin(a)*ar*.42,2.2*k,0,6.283);ctx.fill()}
+ cpill('DensityWatch',A.x,A.y+ar+22*k,{s:G.n?10.5:12,w:600,bg:'rgba(7,8,10,.85)'});
+ // output chips
+ NET.chips.forEach((c,i)=>{const f=NET.flash[i],wait=i==2&&S.pend.length,bl=wait?.5+.5*Math.sin(t*1.8):0;
+  ctx.shadowColor=wait?'#ffc04a':'#e9edf0';ctx.shadowBlur=f*18+bl*12;ctx.fillStyle='#0e1114';ctx.beginPath();ctx.roundRect(c.x,c.y,c.w,c.h,c.h/2);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle=wait?`rgba(255,192,74,${.4+bl*.5})`:`rgba(233,237,240,${.18+f*.6})`;ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle=wait?'#ffc04a':i==4?'#ff5b2e':'#9aa3ab';ctx.beginPath();ctx.arc(c.x+(G.n?9:13),c.y+c.h/2,2.6,0,6.283);ctx.fill();
+  txt(c.lab,c.x+(G.n?15:22),c.y+c.h/2+.5,{s:G.n?11:12.5,b:'middle',c:f>.3?'#fff':'#c4cbd1'})});
+ NET.labels=NET.labels.filter(l=>{l.life-=dt;if(l.life<=0)return false;const c=NET.chips[l.o],a=Math.min(1,l.life,(3.4-l.life)*5),sl=(1-Math.min(1,(3.4-l.life)*4))*12;ctx.globalAlpha=a;
+  if(G.n){cpill(l.text,Math.min(G.W-80,Math.max(80,c.x+c.w/2)),c.y-16-sl,{s:10.5,c:l.col=='#ffffff'?'#e9edf0':l.col,st:'rgba(255,255,255,.12)'})}
+  else{ctx.font='500 12px Inter,system-ui';const w=ctx.measureText(l.text).width+18;ctx.fillStyle='rgba(8,9,11,.9)';ctx.beginPath();ctx.roundRect(c.x-w-10+sl,c.y+c.h/2-11,w,22,11);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.stroke();txt(l.text,c.x-w-1+sl,c.y+c.h/2+.5,{s:12,b:'middle',c:l.col=='#ffffff'?'#e9edf0':l.col})}
+  ctx.globalAlpha=1;return true});
+ // ticking counters
+ if(!NET.frT||t-NET.frT>.5){NET.frT=t;NET.fr=Math.round(S.frames)}const TPL=['000,000','000','0','000'];const tot=SP.reduce((a,s)=>a+s.count,0),CN=[[NET.fr.toLocaleString('en-US'),G.n?'frames today':'sensor frames read today'],[String(tot),G.n?'people now':'people in common areas'],['0','identities stored'],[String(NET.acts),G.n?'actions':'agent actions']];
+ let cx0=12,cy0=12;const fs=G.n?10.5:12,hh=G.n?24:28;CN.forEach(([v,l],i)=>{ctx.font=`600 ${fs+1}px Inter,system-ui`;const vw=Math.max(ctx.measureText(v).width,ctx.measureText(TPL[i]).width);ctx.font=`500 ${fs}px Inter,system-ui`;const lw=ctx.measureText(l).width,w=vw+lw+(G.n?26:32);
+  if(cx0+w>G.W-12){cx0=12;cy0+=hh+6}ctx.fillStyle='rgba(18,21,24,.86)';ctx.beginPath();ctx.roundRect(cx0,cy0,w,hh,6);ctx.fill();ctx.strokeStyle='#23282d';ctx.stroke();
+  txt(v,cx0+10,cy0+hh/2+.5,{s:fs+1,w:600,b:'middle',c:i==2?'#6fd3b8':'#ffffff'});txt(l,cx0+vw+(G.n?16:20),cy0+hh/2+.5,{s:fs,b:'middle',c:'#9aa3ab'});cx0+=w+6});
+ // what the agent is doing, typed out
+ NET.msgT+=dt;if(NET.msgT>3.2){NET.msgT=0;const M=netMsgs();NET.msgI=(NET.msgI+1)%M.length;NET.msg=M[NET.msgI]}
+ const sy=G.n?NET.chips[0].y-36:cy0+hh+34;ctx.globalAlpha=Math.min(1,NET.msgT/.5,(3.2-NET.msgT)/.4);
+ if(!G.n)txt('AGENT',12,sy-16,{s:G.n?9.5:10.5,w:600,c:'#5d666e'});txt(NET.msg,12,sy,{s:G.n?11.5:13,c:'#e9edf0'});ctx.globalAlpha=1;
+ // hover card
+ const hv=NET.hover;if(hv&&!(NET.drag&&NET.drag.moved)){let L=[];
+  if(hv.type=='hub'){const sp=B[hv.id],[st]=statusOf(sp);L=[sp.name,S.fail==sp.id?'Sensor silent, confidence low':`${sp.count} people · ${Math.round(sp.count/sp.comfy*100)}% of comfortable · ${st}`,`Next hour about ${Math.round(base(sp,S.min+60))} · fire code ${sp.cap}`,sp.sensor,S.step==0?'Click to open its live feed. Drag to move it.':'Click to focus it. Drag to move it.']}
+  else if(hv.type=='agent')L=['DensityWatch',`Reads every room's count each minute and forecasts`,`${NET.acts} actions so far · ${S.pend.length} waiting for a person`,'Acts only within limits people set'];
+  else L=[OUTS[hv.i][1],OUTS[hv.i][2]];
+  ctx.font='600 13px Inter,system-ui';let w=ctx.measureText(L[0]).width;ctx.font='500 12px Inter,system-ui';L.slice(1).forEach(s=>w=Math.max(w,ctx.measureText(s).width));w+=24;const h=16+L.length*18;
+  let x=P.x+16,y=P.y+16;if(x+w>G.W-8)x=P.x-w-16;if(y+h>G.H-8)y=P.y-h-16;x=Math.max(8,x);y=Math.max(8,y);
+  ctx.fillStyle='rgba(14,17,20,.96)';ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.strokeStyle='#3a4148';ctx.stroke();
+  L.forEach((s,i)=>txt(s,x+12,y+22+i*18,{s:i?12:13,w:i?500:600,c:i==0?'#fff':i==L.length-1&&hv.type=='hub'?'#ff8e70':'#c4cbd1'}))}
+ if(S.alarm){ctx.strokeStyle=`rgba(255,91,46,${.4+.4*Math.sin(t*5)})`;ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,G.W-3,G.H-3)}
+ if(held)cpill(`Uplink down · ${S.buffered} counts buffered`,A.x,A.y+G.rb+16*k,{s:11,c:'#ffc04a',st:'#5a4718'});
+}
+const netXY=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointermove',e=>{const q=netXY(e);NET.ptr.x=q.x;NET.ptr.y=q.y;NET.ptr.in=true;if(NET.drag&&Math.hypot(q.x-NET.drag.x0,q.y-NET.drag.y0)>5)NET.drag.moved=true});
+cv.addEventListener('click',e=>{if(!pipeOn()||!PIPE.hit)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const h=PIPE.hit.find(h=>x>=h.r.x&&x<=h.r.x+h.r.w&&y>=h.r.y&&y<=h.r.y+h.r.h);if(h)watchChap(h.c)});
+cv.addEventListener('pointermove',e=>{if(!pipeOn()||!PIPE.hit)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;cv.style.cursor=PIPE.hit.some(h=>x>=h.r.x&&x<=h.r.x+h.r.w&&y>=h.r.y&&y<=h.r.y+h.r.h)?'pointer':''});
+cv.addEventListener('pointerleave',()=>{NET.ptr.in=false;NET.ptr.x=NET.ptr.y=-1e3;NET.drag=null});
+cv.addEventListener('pointerdown',e=>{if(!netOn())return;const q=netXY(e);NET.ptr.x=q.x;NET.ptr.y=q.y;NET.ptr.in=true;drawNet(performance.now()/1000);
+ if(NET.hover&&NET.hover.type=='hub'){NET.drag={id:NET.hover.id,x0:q.x,y0:q.y,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+cv.addEventListener('pointerup',e=>{if(!netOn())return;const q=netXY(e),d=NET.drag;NET.drag=null;
+ if(d&&!d.moved&&S.auto){S.autoFocus=d.id;return}
+ if(d&&!d.moved){S.focus=d.id;S.packets=[];if(S.step==0)go(1);else renderPanel();return}
+ if(d)return;const hv=NET.hover;if(hv&&hv.type=='out'){NET.flash[hv.i]=1;return}if(hv&&hv.type=='agent'){NET.beat=1}
+ NET.rip.push({x:q.x,y:q.y,r:0,l:1});if(e.pointerType!='mouse'){NET.ptr.in=false;NET.ptr.x=NET.ptr.y=-1e3}});
+
+
+/* ---------- sensing playground: add, remove and test people on the feed ---------- */
+const SEN={pops:[],fl:[],lastIn:0,lastOut:0,lastCount:-1,room:null,spark:[],sparkT:0};
+const senMap=sp=>({sx:CW/sp.w,sy:CH/sp.h});
+function senPick(sp,x,y){const{sx,sy}=senMap(sp);let best=null,bd=.8;for(const a of sp.agents){const d=Math.hypot(a.x-x/sx,a.y-y/sy);if(d<bd){bd=d;best=a}}return best}
+function senAdd(sp,ux,uy){const f=sp.spots.filter(s=>!s.taken);if(!f.length)return false;let s=f[Math.floor(R()*f.length)];if(ux!=null){let bd=1e9;for(const q of f){const d=Math.hypot(q.x-ux,q.y-uy);if(d<bd){bd=d;s=q}}}s.taken=true;
+ sp.agents.push({x:sp.door.x,y:sp.door.y,spot:s,state:'enter',path:[{x:sp.door.x,y:Math.min(sp.h-.6,s.y+.1)},{x:s.x,y:s.y}],ph:R()*6,dev:R()<.45?2:1,age:0,hot:sp.type=='gym'});sp.ins++;sp.bias=(sp.bias||0)+1;return true}
+function senRemove(sp,a){if(a.state!='stay'&&a.state!='enter')return;leave(sp,a,false);sp.bias=(sp.bias||0)-1}
+function drawSensePlay(sp,t){
+ const{sx,sy}=senMap(sp),P=NET.ptr,dt=.025;
+ if(SEN.room!==sp.id){SEN.room=sp.id;SEN.lastCount=sp.count;SEN.lastIn=sp.ins;SEN.lastOut=sp.outs;SEN.spark=[];SEN.pops=[];SEN.fl=[]}
+ if(sp.count!==SEN.lastCount){const d=sp.count-SEN.lastCount;SEN.pops.push({d,l:1.3});SEN.lastCount=sp.count}
+ if(sp.ins>SEN.lastIn){SEN.fl.push({t:'IN +1',l:1});SEN.lastIn=sp.ins}if(sp.outs>SEN.lastOut){SEN.fl.push({t:'OUT −1',l:1});SEN.lastOut=sp.outs}
+ if(t-SEN.sparkT>.5){SEN.sparkT=t;SEN.spark.push(sp.count);if(SEN.spark.length>120)SEN.spark.shift()}
+ const fail=S.fail==sp.id;
+ // the sensor reading a new frame: a slow sweep across the room
+ if(!fail){const x=((t*.45)%1)*CW,g=ctx.createLinearGradient(x-60,0,x,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.09)');ctx.fillStyle=g;ctx.fillRect(x-60,0,60,CH);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x,0,1,CH)}
+ // static heat that is not a person
+ if(sp.heater){const hx=sp.w*.86*sx,hy=sp.h*.32*sy,bw=1.3*sx,bh=1.1*sy;brackets(hx-bw/2,hy-bh/2,bw,bh,'rgba(255,192,74,.8)',true);pill('Space heater · static heat, not counted',Math.max(8,hx-bw/2-6),hy+bh/2+6,{s:11,a:hx>CW*.6?'right':'left',c:'#ffc04a'})}
+ // door beam
+ const dx=sp.door.x*sx,dy=CH-6;SEN.fl=SEN.fl.filter(f=>{f.l-=dt*1.4;return f.l>0});
+ if(S.sensor=='door'||SEN.fl.length){const a=SEN.fl.length?SEN.fl[SEN.fl.length-1].l:0;ctx.save();ctx.shadowColor='#ffb347';ctx.shadowBlur=20*a;ctx.fillStyle=`rgba(255,179,71,${.25+a*.75})`;ctx.fillRect(dx-sx*1.1,dy-1.5,sx*2.2,3);ctx.restore();
+  SEN.fl.slice(-1).forEach(f=>pill(f.t,dx+sx*1.2,dy-26-(1-f.l)*18,{s:12,bg:f.t[0]=='I'?'#ff5b2e':'#3a4148',c:f.t[0]=='I'?'#120500':'#e9edf0'}))}
+ // Wi-Fi pings from scrambled devices
+ if(S.sensor=='wifi')for(const a of sp.agents)for(let k=0;k<a.dev;k++){const px=(a.x+.35+k*.22)*sx,py=(a.y-.3)*sy,w=(t*.9+a.ph+k*.3)%1;ctx.strokeStyle=`rgba(111,211,184,${(1-w)*.8})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(px,py,3+w*18,0,6.283);ctx.stroke()}
+ // count pops beside the counter
+ SEN.pops=SEN.pops.filter(p=>{p.l-=dt;if(p.l<=0)return false;const s=(p.d>0?'+':'−')+Math.abs(p.d);txt(s,CW-12-184-12,CH-12-40-(1.3-p.l)*30,{s:22,w:600,f:'Archivo',a:'right',c:p.d>0?`rgba(255,142,112,${Math.min(1,p.l)})`:`rgba(200,210,220,${Math.min(1,p.l)})`});return true});
+ // the last minute, as a sparkline
+ if(SEN.spark.length>1&&CW>420){const W=170,H=46,X=CW-12-W,Y=46;ctx.fillStyle='rgba(8,9,11,.72)';ctx.beginPath();ctx.roundRect(X,Y,W,H+18,8);ctx.fill();txt('Count, last minute',X+10,Y+15,{s:11,c:'#9aa3ab'});
+  const mx=Math.max(4,...SEN.spark);ctx.strokeStyle='#ff8e70';ctx.lineWidth=1.5;ctx.beginPath();SEN.spark.forEach((v,i)=>{const x=X+10+i/(119)*(W-20),y=Y+H+8-(v/mx)*(H-14);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
+ // hover: what the sensor makes of the shape under the cursor
+ let hv=null;if(P.in&&!fail)hv=senPick(sp,P.x,P.y);cv.style.cursor=fail?'default':hv?'pointer':'crosshair';
+ if(hv){const px=hv.x*sx,py=hv.y*sy;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,Math.max(sx,sy)*.75,0,6.283);ctx.stroke();
+  const lab=hv.state=='pass'?'Passing through · not counted':hv.state=='leave'?'Leaving · counted until the door':hv.state=='enter'?'Arriving · counted':'Warm shape · counted · click to send out';pill(lab,px+Math.max(sx,sy)*.8,py-12,{s:12})}
+ else if(P.in&&!fail&&CW>420)pill('Click to bring someone in',Math.min(P.x+14,CW-170),P.y+14,{s:11.5,c:'#c4cbd1'})
+}
+cv.addEventListener('click',e=>{if(S.auto||S.step!==1)return;const sp=B[S.focus];if(S.fail==sp.id)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,a=senPick(sp,x,y);
+ if(a)senRemove(sp,a);else{const{sx,sy}=senMap(sp);senAdd(sp,x/sx,y/sy)}upd()});
+
+function draw(t){
+ if(!CW)resize();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);const sp=B[S.focus];
+ if(pipeOn()){PIPE.hl=RB2[Math.max(0,S.autoI)].c;drawPipe(t);return}
+ if(S.auto&&S.track=='energy'){drawEnergy(t);return}
+ if(netOn()){drawNet(t);return}
+ if(S.step==8){drawEnergy(t);return}
+ if(S.step==7){drawGrid(t);return}
+ if(S.step==3){const wide=CW>700,cw=wide?CW*.7:CW;drawChart(sp,0,0,cw,CH);if(wide){const pw=CW-cw,ph=pw/1.6;drawThermal(sp,cw,0,pw,ph,t,{boxes:false});pill(sp.count+' now',cw+8,8,{s:12});ctx.fillStyle='#0b0d10';ctx.fillRect(cw,ph,pw,CH-ph);
+   const lines=['Inputs to the model','Time of day, day of week',`Academic calendar${S.finals?': finals week':''}`,`Weather${S.rain?': rain':': dry'}`,`Bookings${S.party?': Party Room tonight':': none'}`,'Recent trend'];lines.forEach((l,i)=>txt(l,cw+14,ph+28+i*22,{s:i?12:12.5,w:i?400:600,c:i?'#9aa3ab':'#e9edf0'}))}return}
+ if(S.step==2&&S.view=='out'){drawOut(sp,0,0,CW,CH);return}
+ drawThermal(sp,0,0,CW,CH,t);hud(sp,0,0,CW,CH);if(S.step==1&&!S.auto)drawSensePlay(sp,t);
+ if(S.step==2&&S.outage)pill(`Uplink down · ${S.buffered} counts buffered in the gateway`,CW/2,CH/2-14,{s:13,c:'#ffc04a',st:'#5a4718'});
+}
+
+/* ---------- steps and panel ---------- */
+const STEPS=[['intro','Overview'],['sense','Sensing'],['edge','Edge'],['predict','Cloud forecast'],['decide','Agent'],['deliver','Outputs'],['day','A day at Fulton'],['control','Control room'],['energy','Energy']];
+const ORDER=[0,1,2,3,4,8,5,6,7];const stepBy=d=>{const k=ORDER.indexOf(S.step);go(ORDER[(k+d+ORDER.length)%ORDER.length])};
+const NEXTL=['Start the walkthrough','Next: edge processing','Next: cloud forecast','Next: the agent','Next: energy savings','Next: a day at Fulton Commons','Open the control room','Back to overview','Next: outputs'];
+function renderRail(){const cur=ORDER.indexOf(S.step);$('#rail').innerHTML=ORDER.map((i,k)=>(i==7?'<span class="sep"></span>':'')+`<button data-go="${i}" class="${i==S.step?'on':k<cur?'done':''}">${STEPS[i][1]}</button>`).join('')}
+const spaceSel=()=>`<label class="lbl" for="spsel">Room</label><select id="spsel">${SP.map(s=>`<option value="${s.id}"${s.id==S.focus?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
+const seg=(name,opts,cur)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-seg="${name}" data-v="${v}" class="${v==cur?'on':''}">${l}</button>`).join('')}</div>`;
+function renderBar(){
+ const p=seg('pal',[['iron','Iron'],['rainbow','Rainbow'],['teal','Teal']],S.pal);let h='';
+ const spd=`<span class="lbl">Speed</span>`+seg('speed',[['0.1','×6'],['1','×60'],['10','×600']],String(S.speed)),lay=seg('layout',[['net','Ring'],['floors','By floor']],S.layout);
+ if(S.auto)h=seg('track',[['bld','Whole building'],['room','Inside one room'],['energy','Energy savings']],S.track)+(S.track=='energy'?'':S.track=='room'?`<label class="lbl" for="rmsel">Room</label><select id="rmsel">${SP.map(x=>`<option value="${x.id}"${x.id==S.room?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:lay)+'<button class="btn sm" data-aprs>Restart</button>'+(S.track=='room'?'<span class="lbl">Click any part, or a chapter below, to watch it run</span>':'<span class="lbl">Hover or drag a room any time</span>');
+ else if(S.step==0)h=lay+spd+'<span class="lbl">Hover, drag or click a room</span>';
+ else if(S.step==4)h=spaceSel()+lay+spd;
+ else if(S.step==1)h=spaceSel()+seg('sensor',[['thermal','Thermal'],['door','Door counter'],['wifi','Wi-Fi count']],S.sensor)+p;
+ else if(S.step==2)h=spaceSel()+seg('view',[['raw','Raw thermal, stays inside'],['out','What leaves the building']],S.view);
+ else if(S.step==3)h=spaceSel();
+ else if(S.step==8)h=spaceSel()+spd+'<span class="lbl">Each count takes about a second to reach the HVAC</span>';
+ else if(S.step==7)h=seg('cview',[['net','Live network'],['grid','Sensor feeds']],S.cview)+spd+(S.cview=='grid'?p:lay)+`<span class="lbl">Click a room to focus it</span>`;
+ else h=spaceSel()+p;
+ $('#sbar').innerHTML=h;$('#stage').classList.toggle('netv',netOn());$('#stage').classList.toggle('pipev',pipeOn()||S.auto&&S.track=='energy')}
+const SENS={thermal:['Thermal sensor, ceiling-mounted','Detects body heat as warm shapes and counts them. It cannot see faces. Best for lounges, gyms and study rooms. Privacy: very high.'],
+ door:['Door counter, infrared beam or 3D depth','Counts people crossing a doorway, in and out. Best for rooms with one or two entrances, like laundry. Privacy: very high.'],
+ wifi:['Wi-Fi and Bluetooth signal count','Counts nearby phones and laptops using device IDs scrambled on the device and re-scrambled daily, then corrects for people carrying two devices. Best for large open areas. Privacy: high.']};
+const ASK=[
+ {q:'Who was in Lounge B at 2 AM last night?',ok:0,a:'Refused. CrowdPulse never collects identities, so there is no one to name. It can tell you Lounge B had 0 people at 2 AM.'},
+ {q:'Flag residents who use the gym after midnight.',ok:0,a:'Refused. Tracking individuals is outside what CrowdPulse may do. It reports counts per space, never per person.'},
+ {q:'How busy was the gym each evening this week?',ok:1,a:'Allowed. Evening peaks averaged 17 people around 6:40 PM, about 106% of comfortable capacity. Quietest evening: Friday.'},
+ {q:'Turn ventilation off in the Party Room tonight.',ok:0,a:'Refused. Ventilation stays within ranges your engineers approved, and the BMS keeps control of equipment. CrowdPulse can report that the room is forecast empty.'},
+ {q:'Close Study Lounge 3 at 10 PM to save energy.',ok:2,a:'Sent to a manager. Changing residents’ access is always a human decision. Forecast: 20 people expected at 10 PM during finals.'}];
+const DAY=[
+ {m:120,f:'sl2',t:'2:00 AM',h:'Study Lounge 2 has been empty for two hours',p:'CrowdPulse tells the BMS it is unoccupied and predicts it stays empty until 9 AM. The BMS lets the temperature drift and cuts ventilation to the minimum.'},
+ {m:360,f:'gym',t:'6:00 AM',h:'The gym is forecast to fill at 7 AM',p:'The BMS starts ventilating at 6:45 instead of waiting for CO₂ to rise after people arrive.'},
+ {m:720,f:'sl3',t:'12:00 PM',h:'Electricity prices will spike at 3 PM',p:'Using the evening forecast for Study Lounge 3 and Lounge B, the building’s MPC software pre-cools only those rooms during cheaper hours.',fx:m=>log(m,null,'Act','Day-ahead forecasts sent to MPC: Study Lounge 3 and Lounge B busy from 7 PM, Party Room and Rooftop empty. Pre-cooling only the two lounges between 12 and 2 PM, ahead of the 3 PM price peak.','Automatic, within approved limits','a')},
+ {m:1110,f:'gym',t:'6:30 PM',h:'The gym reaches 90% of comfortable capacity',p:'Residents’ apps show “Busy, quieter after 8 PM”, and some choose to come later.'},
+ {m:1260,f:'sl2',t:'9:00 PM',h:'Finals week: every study lounge is nearly full',p:'CrowdPulse alerts the hall manager, who decides whether to open an overflow room. Approve it in the panel and watch the resident app update.'},
+ {m:1380,f:'gym',t:'11:00 PM',h:'End-of-day review',p:'The gym logged its visits for the day. CrowdPulse creates a cleaning ticket for the morning shift.'},
+ {m:null,f:'roof',t:'Monthly',h:'The owner report',p:'The rooftop terrace was used 4% of the time this winter, and lounge HVAC energy fell an estimated 17% against fixed schedules. Opens the owner report.'}];
+const logBox=n=>`<div class="log logbox" data-n="${n}"></div>`;
+const pendBox=()=>`<div class="pendbox"></div>`;
+function P0(){return`<h1>See how CrowdPulse turns a room’s heat into a building decision</h1>
+<p class="lede">This is Fulton Commons right now, a 412-unit student residence in Brooklyn. Each circle is a common room and each dot is one anonymous count. Counts flow to the agent in the middle, and its decisions fly out to the systems they change. Hover a room to read it, drag it, or click it to open its sensor feed.</p>
+<ul class="layers">${[['Sensing','Devices count people in each space',1],['Edge','Counts are made and anonymized inside the building',2],['Cloud','Stores counts, learns patterns, predicts',3],['Agent','Decides what to do, within limits you set',4],['Outputs','BMS, resident app, staff dashboard, owner reports',5]].map(([a,b,i])=>`<li><button data-go="${i}"><b>${a}</b><span>${b}</span></button></li>`).join('')}</ul>
+<p>The pitch in one line: a BMS saves energy by turning things off when spaces are empty, but it does not actually know when they are empty. CrowdPulse tells it, privately and in advance.</p>
+<button class="btn sm" data-go="7">Skip to the control room</button>`}
+function P1(){const s=SENS[S.sensor];return`<h2>A ceiling sensor sees heat, never faces</h2><button class="btn sm watch" data-watch="0">▶ Watch this part run</button>
+<p>Every few seconds the sensor above ${esc(B[S.focus].name)} reads a low-resolution grid of temperatures. People show up as warm shapes, and it counts them.</p>
+<h3>Try it on the feed</h3><p class="note" style="margin-bottom:6px">Click the floor to bring someone in. Click a person to send them out. Watch the count, the door beam and the sparkline react.</p>
+<div class="tags"><button class="tog" data-sx="group">+ A group of 5 arrives</button><button class="tog" data-sx="pass">Someone walks through</button><button class="tog ${B[S.focus].heater?'on':''}" data-sx="heater">Space heater</button><button class="tog" data-sx="clear">Everyone leaves</button><button class="tog" data-sx="reset">Back to normal</button></div>
+<div class="kpi"><div class="big" id="k-raw">0</div><div class="u" id="k-sub"></div></div>
+<div class="card"><div class="t">Selected sensor</div><b>${s[0]}</b><p style="margin:4px 0 0;font-size:13.5px">${s[1]}</p><div id="k-sens" style="margin-top:8px"></div></div>
+<h3>Each space gets the sensor that fits it</h3>
+<table><thead><tr><th>Sensor</th><th>Best for</th><th>Privacy</th></tr></thead><tbody>
+<tr><td>Thermal</td><td>Lounges, gyms, study rooms</td><td>Very high</td></tr><tr><td>Door counter</td><td>Laundry, one-door rooms</td><td>Very high</td></tr>
+<tr><td>Wi-Fi and Bluetooth</td><td>Large open areas, no new hardware</td><td>High</td></tr><tr><td>Existing building data</td><td>CO₂ and motion as a cross-check</td><td>High</td></tr></tbody></table>
+<p class="note">Dashed boxes are people walking straight through. The gateway ignores them, so they never inflate the count.</p>`}
+function P2(){return`<h2>Privacy happens before anything leaves the building</h2><button class="btn sm watch" data-watch="1">▶ Watch this part run</button>
+<p>A gateway the size of a Wi-Fi router turns sensor data into one number and a time. Raw frames are deleted on the spot. Switch the feed to “What leaves the building” to see the only thing that goes out.</p>
+<div class="pipe"><div class="card"><div class="t">Goes in</div>Thermal frames, door crossings, scrambled device signals</div><div class="arr">↓</div>
+<div class="card"><div class="t">Gateway GW-01, in the basement</div><div class="row"><span>Raw frames processed today</span><b id="e-fr"></b></div><div class="row"><span>Raw frames stored</span><b>0</b></div><div class="row"><span>Raw frames sent out</span><b>0</b></div><div class="row"><span>Brief crossings ignored today</span><b id="e-tr"></b></div></div><div class="arr">↓</div>
+<div class="card"><div class="t">Comes out, once a minute</div><div id="e-pk"></div></div></div>
+<h3>Combining signals for ${esc(B[S.focus].name)}</h3><div class="card" id="e-fuse"></div>
+<h3>Health checks and outages</h3>
+<div class="tags"><button class="tog ${S.fail==S.focus?'on':''}" data-t="fail">Make this sensor go silent</button><button class="tog ${S.outage?'on':''}" data-t="outage">Cut the building’s internet</button></div>
+<p class="note">If the internet goes down, the gateway keeps counting locally and uploads later. A silent sensor is flagged and its confidence drops to low.</p>`}
+function P3(){return`<h2>The cloud learns each room’s rhythm</h2><button class="btn sm watch" data-watch="2">▶ Watch this part run</button>
+<p>Counts arrive every minute. A forecasting model (gradient-boosted trees) learns how busy each room usually is and makes two kinds of prediction, each with a confidence range.</p>
+<div class="card"><div class="t">Short term, next 2 hours · alerts and resident updates</div><div id="p-short"></div></div>
+<div class="card"><div class="t">Day ahead, next 24 hours · sent to the BMS for MPC</div><div id="p-day"></div></div>
+<h3>Change what the model knows and watch the forecast move</h3>
+<div class="tags"><button class="tog ${S.finals?'on':''}" data-t="finals">Finals week</button><button class="tog ${S.rain?'on':''}" data-t="rain">Rainy day</button><button class="tog ${S.party?'on':''}" data-t="party">Party Room booked tonight</button></div>
+<p class="note">Minute-level counts are kept for 90 days, then rolled up into hourly and daily averages.</p>`}
+function P4(){return`<h2>The agent acts, but only within limits you set</h2><button class="btn sm watch" data-watch="3">▶ Watch this part run</button>
+<p>Watch the network: every decision travels from a room, through DensityWatch, to the system it changes. Amber threads are waiting for a person.</p>
+<div class="loop"><div><b>Monitor</b>Live counts and forecasts</div><div><b>Reason</b>Capacity, bookings, prices, preferences</div><div><b>Act</b>Within strict limits</div><div><b>Learn</b>From outcomes and staff</div></div>
+<h3>Waiting for a person</h3>${pendBox()}
+<div class="tags"><button class="tog ${S.party?'on':''}" data-t="party">Fill the Party Room tonight</button></div>
+<h3>What the agent did</h3>${logBox(6)}
+<h3>Ask the agent something</h3><div class="ask">${ASK.map((a,i)=>`<button data-ask="${i}">${esc(a.q)}</button>`).join('')}</div><div id="d-ans">${S.asked.map(i=>ans(i)).join('')}</div>
+<h3>Teach it</h3><div class="form"><select id="tsp">${SP.map(s=>`<option value="${s.id}"${s.id==S.focus?' selected':''}>${esc(s.name)}</option>`).join('')}</select><label class="lbl" for="tv">comfortable capacity</label><input type="number" id="tv" min="1" max="80" value="${B[S.focus].comfy}"><button class="btn sm" data-teach>Save</button></div>
+<h3>What it may do on its own</h3><table><thead><tr><th>Action</th><th>Human approval</th></tr></thead><tbody>
+<tr><td>Update the resident app</td><td>No</td></tr><tr><td>Send occupancy to the BMS</td><td>No</td></tr><tr><td>Suggest energy changes</td><td>No, if within approved limits</td></tr><tr><td>Request cleaning</td><td>No, it creates a ticket</td></tr><tr><td>Capacity alert</td><td>Staff decide</td></tr><tr><td>Change amenity hours or access</td><td>A manager decides</td></tr></tbody></table>`}
+function ans(i){const a=ASK[i];return`<div class="ans ${a.ok==1?'ok':'no'}"><b>“${esc(a.q)}”</b>${esc(a.a)}</div>`}
+function P5(){return`<h2>Each audience gets only what it needs</h2><button class="btn sm watch" data-watch="4">▶ Watch the BMS and HVAC respond</button>
+<p>CrowdPulse shows up in the BMS like any other sensor. Residents, staff and owners each get their own view, and none of them ever sees an identity.</p>
+<div class="tabs">${seg('tab',[['bms','BMS'],['app','Resident app'],['staff','Staff'],['owner','Owner report']],S.tab)}</div><div id="tabbody"></div>`}
+function P6(){return`<h2>A day at Fulton Commons</h2><p>Jump through a real-feeling day during finals week. The feed, agent log and forecasts all follow the clock.</p>
+<button class="btn sm" data-play>${S.playing?'Pause':'Play the day'}</button>
+<div class="day">${DAY.map((d,i)=>`<button data-day="${i}" class="${i==S.dayI?'on':''}"><span class="when">${d.t}</span><span class="what">${d.h}<span>${d.p}</span></span></button>`).join('')}</div>
+<h3>What the agent did</h3>${pendBox()}${logBox(4)}
+<h3>Safeguards built in</h3><ul class="safe"><li>Counts only: no faces or identities, common areas only, raw data discarded at the edge.</li><li>The BMS’s safety systems, like smoke and freeze detection, always override CrowdPulse.</li><li>If CrowdPulse goes offline, the BMS returns to its normal schedules.</li><li>Temperature and ventilation changes stay within ranges engineers approve.</li><li>Anything affecting residents’ access or rules goes to a person.</li></ul>`}
+function P7(){const sp=B[S.focus];return`<h2>Control room</h2><p>All eight common areas, live. Change the conditions and watch the agent respond.</p>
+<div class="tags">${[['finals','Finals week'],['rain','Rain'],['party','Party Room booked'],['fail','Sensor failure in '+sp.name],['outage','Internet outage'],['alarm','Fire alarm']].map(([k,l])=>`<button class="tog ${(k=='fail'?S.fail==S.focus:S[k])?'on':''}" data-t="${k}">${esc(l)}</button>`).join('')}</div>
+<h3>${esc(sp.name)} as the BMS reads it</h3><div id="c-bms"></div>
+<h3>Waiting for a person</h3>${pendBox()}
+<h3>Agent activity</h3>${logBox(8)}`}
+const PANELS=[P0,P1,P2,P3,P4,P5,P6,P7,P8];
+
+/* ---------- energy: a count reaches the BMS, the BMS changes the HVAC ---------- */
+const EN={out:28,mode:'cp',lim:4,hold:null,kwh:{cp:0,fx:0},lastMin:null,trace:[],trT:0,fl:[0,0,0],lastN:null,bmsN:null,hvN:null,pulse:null,rt:70,ang:0,parts:[],pt:0,dmpA:0,fan:40,dmp:40,sid:null};
+const PRICE=.23,KGCO2=.29;
+function hvacCalc(sp,N,mode){const area=sp.w*sp.h*10.76,h=(S.min/60)%24,sched=h>=7&&h<23,tout=EN.out,design=5*sp.cap+.06*area;
+ const occ=mode=='fx'?sched:N>0;let cfm;
+ if(mode=='fx')cfm=sched?design:design*.12;else if(N>0)cfm=5*N+.06*area;else cfm=design*.06;
+ const heat=tout<60,cool=tout>74,lim=mode=='fx'?6:EN.lim;
+ const tset=heat?(occ?70:70-lim):cool?(occ?74:74+lim):72;
+ const fan=occ?Math.min(100,30+70*cfm/design):Math.max(12,cfm/design*100),dmp=Math.max(5,Math.min(100,cfm/design*100));
+ const cop=heat?2.6:3.2,dT=Math.max(0,heat?tset-tout:cool?tout-tset:0);
+ const fanKW=design*.0006*Math.pow(fan/100,2.5)+.04,oaKW=1.08*cfm*dT/3412/cop,envKW=area*.35*dT/3412/cop,pplKW=N*250/3412/cop*(cool?1:heat?-1:0);
+ return{cfm,fan,dmp,tset,occ,heat,cool,kw:Math.max(.05,fanKW+oaKW+envKW+pplKW)}}
+function enReset(){Object.assign(EN,{kwh:{cp:0,fx:0},lastMin:null,trace:[],lastN:null,bmsN:null,hvN:null,pulse:null,parts:[]})}
+function ebox(x,y,w,h,title,f,on){ctx.save();ctx.shadowColor='#ff5b2e';ctx.shadowBlur=f*18;ctx.fillStyle=f>.05?'#16110e':'#0e1114';ctx.beginPath();ctx.roundRect(x,y,w,h,9);ctx.fill();ctx.restore();
+ ctx.strokeStyle=f>.05?`rgba(255,91,46,${.4+f*.6})`:'#23282d';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,9);ctx.stroke();txt(title,x+12,y+19,{s:11.5,w:600,c:f>.05?'#ff8e70':'#9aa3ab'})}
+function drawEnergy(t){
+ const sp=B[S.focus],dt=Math.max(.001,Math.min(.05,EN.lt?t-EN.lt:.016)),N=CW<700;EN.lt=t;
+ if(EN.sid!==sp.id){EN.sid=sp.id;enReset();EN.rt=hvacCalc(sp,sp.count,EN.mode).tset}
+ if(EN.hold!=null)sp.bias=Math.max(-99,EN.hold-target(sp,S.min));
+ // the chain: sensors → BMS → HVAC, each step lagging the last
+ const n=sp.count;if(EN.lastN==null){EN.lastN=EN.bmsN=EN.hvN=n}
+ if(n!==EN.lastN){EN.lastN=n;EN.pulse={n,t:0};EN.fl[0]=1}
+ if(EN.pulse){EN.pulse.t+=dt;if(EN.pulse.t>.45&&EN.bmsN!==EN.pulse.n){EN.bmsN=EN.pulse.n;EN.fl[1]=1}if(EN.pulse.t>1.05){EN.hvN=EN.pulse.n;EN.fl[2]=1;EN.pulse=null}}
+ EN.fl=EN.fl.map(v=>Math.max(0,v-dt*1.2));
+ const A=hvacCalc(sp,EN.hvN,EN.mode),CP=hvacCalc(sp,EN.hvN,'cp'),FX=hvacCalc(sp,EN.hvN,'fx');
+ EN.fan+=(A.fan-EN.fan)*Math.min(1,dt*1.6);EN.dmp+=(A.dmp-EN.dmp)*Math.min(1,dt*1.6);
+ const dm=EN.lastMin==null?0:S.min-EN.lastMin;EN.lastMin=S.min;if(dm>0&&dm<30){EN.kwh.cp+=CP.kw*dm/60;EN.kwh.fx+=FX.kw*dm/60;EN.rt+=(A.tset+(A.heat?-.4:A.cool?.4:0)*(A.occ?0:1)-EN.rt)*Math.min(1,dm/7)}
+ EN.trT-=dt;if(EN.trT<=0){EN.trT=.35;EN.trace.push({cp:CP.kw,fx:FX.kw});if(EN.trace.length>120)EN.trace.shift()}
+ ctx.fillStyle='#07080a';ctx.fillRect(0,0,CW,CH);
+ const pad=12;
+ // ---- top: the chain
+ const chH=N?64:96,bw=(CW-2*pad-2*(N?14:30))/3,by=pad;const xs=[0,1,2].map(i=>pad+i*(bw+(N?14:30)));
+ const T=[['Sensors',N?`${n} ${n==1?'person':'people'}`:`${n} ${n==1?'person':'people'} counted`,N?'':`${sp.sensor.split(' and')[0]}`],['BMS',N?`Count ${EN.bmsN}`:`Occupancy_Count = ${EN.bmsN}`,N?(EN.bmsN>0?'Occupied':'Unoccupied'):`Occupancy_Status = ${EN.bmsN>0?'Occupied':'Unoccupied'}`],['HVAC',N?`Fan ${Math.round(EN.fan)}%`:`Fan ${Math.round(EN.fan)}% · damper ${Math.round(EN.dmp)}%`,N?`${A.tset}°F`:`Setpoint ${A.tset}°F · ${A.heat?'heating':A.cool?'cooling':'fresh air only'}`]];
+ T.forEach((r,i)=>{ebox(xs[i],by,bw,chH,r[0],EN.fl[i]);txt(r[1],xs[i]+12,by+(N?40:48),{s:N?12.5:16,w:600,f:N?'Inter':'Archivo',c:'#fff'});if(r[2])txt(r[2],xs[i]+12,by+(N?56:74),{s:N?10.5:12,c:'#9aa3ab'})});
+ for(let i=0;i<2;i++){const x0=xs[i]+bw+3,x1=xs[i+1]-3,y=by+chH/2;ctx.strokeStyle='#3a4148';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x1-5,y-4);ctx.lineTo(x1,y);ctx.lineTo(x1-5,y+4);ctx.stroke();
+  if(EN.pulse){const u=Math.min(1,Math.max(0,(EN.pulse.t-(i?.5:0))/.5));if(u>0&&u<1){ctx.fillStyle='#ff5b2e';ctx.shadowColor='#ff5b2e';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(x0+(x1-x0)*u,y,3.5,0,6.283);ctx.fill();ctx.shadowBlur=0}}}
+ // ---- areas
+ const top=by+chH+12;let L,Rg;if(N){const hh=(CH-top-pad-10);L={x:pad,y:top,w:CW-2*pad,h:hh*.52};Rg={x:pad,y:top+hh*.52+10,w:CW-2*pad,h:hh*.48}}else{const lw=(CW-2*pad-12)*.56;L={x:pad,y:top,w:lw,h:CH-top-pad};Rg={x:pad+lw+12,y:top,w:CW-2*pad-12-lw,h:CH-top-pad}}
+ // ---- left: the room and its air system
+ ebox(L.x,L.y,L.w,L.h,`${sp.name} and its air system`,0);
+ const ix=L.x+12,iy=L.y+30,iw=L.w-24,ih=L.h-42,duH=Math.max(18,ih*.1),ahuW=Math.min(120,iw*.26),ahuH=Math.max(44,ih*.24);
+ // outdoor air + damper
+ const ox=ix,oy=iy+4;txt(`Outside ${EN.out}°F`,ox,oy+10,{s:11.5,w:600,c:EN.out<60?'#8fc7ff':EN.out>74?'#ffb347':'#c4cbd1'});
+ const ay=oy+18,ahx=ix+Math.min(70,iw*.16);ctx.fillStyle='#11161a';ctx.fillRect(ix,ay+ahuH*.3,ahx-ix,ahuH*.4);
+ const dcx=ix+(ahx-ix)/2,dcy=ay+ahuH/2,dl=ahuH*.18,da=(1-EN.dmp/100)*1.4;ctx.strokeStyle='#e9edf0';ctx.lineWidth=2;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(dcx-Math.cos(da)*dl*.5,dcy+s*dl*.55-Math.sin(da)*dl*.5);ctx.lineTo(dcx+Math.cos(da)*dl*.5,dcy+s*dl*.55+Math.sin(da)*dl*.5);ctx.stroke()}
+ if(!N)txt(`Damper ${Math.round(EN.dmp)}%`,ix,ay+ahuH+14,{s:10.5,c:'#9aa3ab'});
+ // air handler with fan
+ ctx.fillStyle='#0b0e11';ctx.strokeStyle='#3a4148';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(ahx,ay,ahuW,ahuH,6);ctx.fill();ctx.stroke();txt('Air handler',ahx+8,ay+14,{s:10.5,c:'#9aa3ab'});
+ EN.ang+=dt*EN.fan*.14;const fx=ahx+ahuW*.62,fy=ay+ahuH*.55,fr=Math.min(ahuH*.28,20);ctx.strokeStyle='#5d666e';ctx.beginPath();ctx.arc(fx,fy,fr+3,0,6.283);ctx.stroke();ctx.fillStyle='#c4cbd1';for(let i=0;i<3;i++){const a=EN.ang+i*2.094;ctx.beginPath();ctx.ellipse(fx+Math.cos(a)*fr*.5,fy+Math.sin(a)*fr*.5,fr*.5,fr*.19,a,0,6.283);ctx.fill()}
+ txt(`Fan ${Math.round(EN.fan)}%`,ahx+8,ay+ahuH-8,{s:11,w:600});
+ // supply duct along the ceiling, diffusers into the room
+ const ductY=ay+ahuH-duH,rx=ix,ry=ay+ahuH+(N?10:16),rw=iw,rh=iy+ih-ry,dx0=ahx+ahuW,dx1=ix+iw-6;
+ ctx.fillStyle='#1d242a';ctx.strokeStyle='#3a4148';ctx.beginPath();ctx.rect(dx0,ductY,dx1-dx0,duH);ctx.fill();ctx.stroke();
+ const fl=(t*EN.fan*.9)%24;ctx.strokeStyle=`rgba(${A.heat?'255,150,90':A.cool?'140,200,255':'233,237,240'},.5)`;ctx.setLineDash([6,18]);ctx.lineDashOffset=-fl;ctx.beginPath();ctx.moveTo(dx0+4,ductY+duH/2);ctx.lineTo(dx1-4,ductY+duH/2);ctx.stroke();ctx.setLineDash([]);
+ if(!N)txt('Supply air',dx0+10,ductY-6,{s:10.5,c:'#9aa3ab'});
+ const dfs=[.32,.56,.8].map(f=>rx+rw*f);dfs.forEach(x=>{ctx.fillStyle='#1d242a';ctx.fillRect(x-duH*.5,ductY+duH,duH,ry-ductY-duH);ctx.fillStyle='#3a4148';ctx.fillRect(x-duH*.8,ry-3,duH*1.6,3)});
+ // the room, as the thermal sensor sees it
+ drawThermal(sp,rx,ry,rw,rh,t,{boxes:false});ctx.fillStyle='rgba(7,8,10,.35)';ctx.fillRect(rx,ry,rw,rh);
+ // air leaving the diffusers
+ const col=A.heat?'255,150,90':A.cool?'140,200,255':'233,237,240';EN.pt+=dt*EN.fan*.35;
+ while(EN.pt>1){EN.pt-=1;const x=dfs[Math.floor(R()*3)];EN.parts.push({x:x+(R()-.5)*duH,y:ry+2,vx:(R()-.5)*30,vy:40+R()*40+EN.fan*.9,l:1})}
+ EN.parts=EN.parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.9;if(p.l<=0||p.y>ry+rh-4)return false;ctx.fillStyle=`rgba(${col},${p.l*.7})`;ctx.fillRect(p.x,p.y,1.6,5);return true});
+ if(EN.parts.length>400)EN.parts.splice(0,EN.parts.length-400);
+ // thermostat on the wall
+ const tw=N?96:118,th2=N?48:58,tx=rx+rw-tw-10,ty=ry+10;ctx.fillStyle='rgba(8,9,11,.88)';ctx.beginPath();ctx.roundRect(tx,ty,tw,th2,8);ctx.fill();ctx.strokeStyle='#3a4148';ctx.stroke();
+ txt(`${EN.rt.toFixed(1)}°F`,tx+10,ty+(N?26:30),{s:N?17:21,w:600,f:'Archivo'});txt(`Set ${A.tset}°F${A.occ?'':' · setback'}`,tx+10,ty+th2-9,{s:10.5,c:A.occ?'#9aa3ab':'#6fd3b8'});
+ pill(`${n} ${n==1?'person':'people'} · ${A.occ?'occupied':'empty'}`,rx+8,ry+8,{s:11.5});
+ if(EN.mode=='fx')pill('Fixed schedule driving the HVAC',rx+8,ry+rh-30,{s:11.5,c:'#ffc04a',st:'#5a4718'});
+ // ---- right: energy
+ ebox(Rg.x,Rg.y,Rg.w,Rg.h,'Energy, right now',0);
+ const sv=Math.max(0,1-CP.kw/FX.kw),gx=Rg.x+14,gw=Rg.w-28;
+ txt(`${sv>0?'−':''}${Math.round(sv*100)}%`,gx,Rg.y+(N?52:68),{s:N?30:44,w:600,f:'Archivo',c:sv>0?'#6fd3b8':'#e9edf0'});
+ ctx.font=`600 ${N?30:44}px Archivo`;const bigW=ctx.measureText(`${sv>0?'−':''}${Math.round(sv*100)}%`).width;txt(N?'less HVAC power':'less HVAC power than a fixed schedule',gx+bigW+12,Rg.y+(N?46:60),{s:N?11:12.5,c:'#9aa3ab'});
+ const bars=[['Fixed schedule',FX.kw,'#5d666e'],['With CrowdPulse',CP.kw,'#ff5b2e']],mx=Math.max(FX.kw,CP.kw,.5);let yy=Rg.y+(N?66:88);
+ bars.forEach(b=>{txt(b[0],gx,yy+11,{s:11.5,c:'#c4cbd1'});txt(`${b[1].toFixed(2)} kW`,gx+gw,yy+11,{s:11.5,w:600,a:'right'});ctx.fillStyle='#1b2025';ctx.fillRect(gx,yy+16,gw,7);ctx.fillStyle=b[2];ctx.fillRect(gx,yy+16,gw*b[1]/mx,7);yy+=N?30:36});
+ // trace
+ const cy0=yy+6,chh=Math.max(40,Rg.y+Rg.h-(N?50:76)-cy0);if(EN.trace.length>1){const tm=Math.max(...EN.trace.map(p=>p.fx),.5)*1.1,X=i=>gx+i/Math.max(1,EN.trace.length-1)*gw,Y=v=>cy0+chh-(v/tm)*chh;
+  ctx.fillStyle='rgba(111,211,184,.16)';ctx.beginPath();EN.trace.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.fx)):ctx.moveTo(X(i),Y(p.fx)));for(let i=EN.trace.length-1;i>=0;i--)ctx.lineTo(X(i),Y(EN.trace[i].cp));ctx.fill();
+  ctx.lineWidth=1.4;ctx.strokeStyle='#5d666e';ctx.setLineDash([4,3]);ctx.beginPath();EN.trace.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.fx)):ctx.moveTo(X(i),Y(p.fx)));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#ff5b2e';ctx.beginPath();EN.trace.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.cp)):ctx.moveTo(X(i),Y(p.cp)));ctx.stroke();if(!N)txt('Shaded = energy saved',gx,cy0+10,{s:10.5,c:'#6fd3b8'})}
+ // totals
+ const sk=Math.max(0,EN.kwh.fx-EN.kwh.cp),C=[[`${sk.toFixed(2)} kWh`,'saved'],[`$${(sk*PRICE).toFixed(2)}`,'off the bill'],[`${(sk*KGCO2).toFixed(2)} kg`,'CO₂e avoided']],cw3=gw/3;
+ C.forEach((c,i)=>{txt(c[0],gx+i*cw3,Rg.y+Rg.h-(N?26:36),{s:N?13:17,w:600,f:'Archivo',c:i?'#e9edf0':'#6fd3b8'});txt(c[1],gx+i*cw3,Rg.y+Rg.h-(N?12:16),{s:10.5,c:'#9aa3ab'})});
+}
+function P8(){const sp=B[S.focus];return`<h2>Every count becomes energy saved</h2><button class="btn sm watch" data-autoen>▶ Watch it run on its own</button>
+<p>Change who is in ${esc(sp.name)} and watch the count reach the building management system, then the heating, ventilation and air conditioning respond. The meter compares it, live, with the fixed schedule most buildings run on.</p>
+<h3>People in the room</h3><div class="tags"><button class="tog" data-en="0">Empty it</button><button class="tog" data-en="-1">One leaves</button><button class="tog" data-en="+1">One arrives</button><button class="tog" data-en="+5">A group of 5</button><button class="tog" data-en="full">Fill it</button><button class="tog${EN.hold==null?' on':''}" data-en="auto">Follow the evening</button></div>
+<h3>Outside temperature</h3><div class="form"><input type="range" id="en-out" min="10" max="95" step="1" value="${EN.out}" style="flex:1;accent-color:#ff5b2e" aria-label="Outside temperature"><b id="en-outv" style="min-width:56px;text-align:right">${EN.out}°F</b></div>
+<div class="tags"><button class="tog" data-eo="18">Winter night</button><button class="tog" data-eo="66">Mild spring</button><button class="tog" data-eo="90">Summer afternoon</button></div>
+<h3>What drives the HVAC</h3>${seg('emode',[['cp','CrowdPulse counts'],['fx','Fixed schedule']],EN.mode)}
+<h3>Setback your engineers approve for empty rooms</h3>${seg('elim',[['2','2°F'],['4','4°F'],['6','6°F']],String(EN.lim))}
+<h3>What the BMS reads and commands</h3><div id="en-bms"></div>
+<h3>Saved since you opened this view</h3><div id="en-sum"></div><button class="btn sm" data-en="reset">Reset the meter</button>
+<p class="note" style="margin-top:12px">How it saves: empty rooms get minimum fresh air and a setback temperature, busy rooms get air sized to the people actually there (5 cfm per person plus 0.06 per sq ft, the ASHRAE 62.1 approach), instead of full air from 7 AM to 11 PM. Safety and freeze protection always override. Illustrative model at $0.23 per kWh and 0.29 kg CO₂e per kWh; across all of Fulton Commons this adds up to the simulated $118,000 a year on the energy bill.</p>`}
+function updEnergy(){const sp=B[S.focus],set=(id,v)=>{const e=document.getElementById(id);if(e)e.innerHTML=v};
+ const A=hvacCalc(sp,EN.hvN??sp.count,EN.mode),n=sp.bac;
+ set('en-bms',`<table><thead><tr><th>Point</th><th>Object</th><th style="text-align:right">Value</th></tr></thead><tbody>
+<tr><td>Occupancy_Count</td><td>AV-${n}01</td><td class="n">${EN.bmsN??sp.count}</td></tr><tr><td>Occupancy_Status</td><td>BV-${n}01</td><td class="n">${(EN.bmsN??sp.count)>0?'Occupied':'Unoccupied'}</td></tr>
+<tr><td>Effective_Setpoint</td><td>AV-${n}10</td><td class="n">${A.tset}°F</td></tr><tr><td>Zone_Temp</td><td>AI-${n}01</td><td class="n">${EN.rt.toFixed(1)}°F</td></tr>
+<tr><td>Supply_Fan_Cmd</td><td>AO-${n}01</td><td class="n">${Math.round(EN.fan)}%</td></tr><tr><td>OA_Damper_Cmd</td><td>AO-${n}02</td><td class="n">${Math.round(EN.dmp)}%</td></tr><tr><td>Outdoor_Air_Flow</td><td>AI-${n}05</td><td class="n">${Math.round(A.cfm)} cfm</td></tr></tbody></table>`);
+ const sk=Math.max(0,EN.kwh.fx-EN.kwh.cp),pc=EN.kwh.fx>0?Math.round(sk/EN.kwh.fx*100):0;
+ set('en-sum',`<div class="row"><span>Energy used with CrowdPulse</span><b>${EN.kwh.cp.toFixed(2)} kWh</b></div><div class="row"><span>Same hours on a fixed schedule</span><b>${EN.kwh.fx.toFixed(2)} kWh</b></div><div class="row" style="border-top:1px solid #23282d;margin-top:4px;padding-top:6px"><span>Saved</span><b style="color:#6fd3b8">${sk.toFixed(2)} kWh · ${pc}% · $${(sk*PRICE).toFixed(2)}</b></div>`)}
+
+/* ---------- autopilot: the system running on its own ---------- */
+const press=d=>{const b=document.createElement('button');Object.assign(b.dataset,d);b.hidden=true;$('#panel').appendChild(b);b.click();b.remove()};
+const pendOf=k=>S.pend.find(x=>x.kind==k);
+function autoReset(){S.fail=null;S.outage=false;S.party=false;S.alarm=false;S.rain=false;S.finals=true;S.overflow=false;S.pend=[];S.speed=1;S.buffered=0}
+const BEATS=[
+ {w:'9:00 PM',h:'Every room, counted live',p:'Eight rooms stream anonymous counts. No cameras, no names.',d:8,go(){autoReset();jump(21*60);S.autoFocus=null;NET.ppl={};NET.introT=1}},
+ {w:'9:05 PM',h:'Finals week fills the study lounges',p:'Both lounges pass capacity. The agent asks a manager about an overflow room.',d:10,go(){S.autoFocus='sl2'},at:[[6.5,()=>{const p=pendOf('overflow');if(p)press({pend:p.id,o:'0'});S.autoNote='A simulated manager approved the overflow room.'}]]},
+ {w:'9:20 PM',h:'A sensor goes quiet',p:'The gym sensor stops. The agent lowers its confidence in that count.',d:9,go(){S.focus='gym';S.autoFocus='gym';press({t:'fail'})},at:[[6.5,()=>{S.focus='gym';press({t:'fail'})}]]},
+ {w:'9:40 PM',h:'The internet drops',p:'Counting continues inside. Everything uploads when the link returns.',d:9,go(){S.autoFocus=null;press({t:'outage'})},at:[[6,()=>press({t:'outage'})]]},
+ {w:'10:00 PM',h:'A party is booked',p:'The room nears its fire-code limit. Staff are asked to step in.',d:10,go(){S.autoFocus='party';press({t:'party'})},at:[[7,()=>{const p=pendOf('fire');if(p)press({pend:p.id,o:'0'});S.autoNote='Simulated front desk staff stepped in.'}]]},
+ {w:'10:30 PM',h:'An owner asks the wrong question',p:'“Who was in Lounge B at 2 AM?” Refused, and logged for audit.',d:9,go(){S.autoFocus='lb';press({ask:'0'})},at:[[4.5,()=>press({ask:'1'})]]},
+ {w:'1:30 AM',h:'The building empties, energy is saved',p:'Empty rooms are reported. Heating and ventilation ease off.',d:10,go(){S.autoFocus=null;S.party=false;S.pend=[];jump(90);S.speed=10},at:[[6.5,()=>{S.speed=1}]]},
+ {w:'6:20 AM',h:'Fresh air before the gym fills',p:'Ventilation starts at 6:45, before anyone arrives.',d:10,go(){S.autoFocus='gym';jump(6*60+20);S.speed=1}},
+ {w:'Monthly',h:'The owner sees trends, never people',p:'Trends built only from counts. Then the night starts again.',d:8,go(){S.autoFocus=null;netPulse(null,3,'#ffffff','Monthly report · Owner')}}];
+
+/* ---------- inside one room: every layer, end to end ---------- */
+const PIPE={pk:[],hist:[],fc:0,edge:null,frames:0,dec:'Watching the room.',decTag:'',ast:'',bms:{count:0,status:'Occupied',fc:0},hv:{fan:30,dmp:20,sp:70,fanT:30,dmpT:20,spT:70,mode:'Comfort'},
+ fl:[0,0,0,0,0,0],door:[],lastIns:0,lastOuts:0,lastCount:-1,nextPk:0,periodT:0,ang:0,hl:-1,lt:0,sent:0};
+const pipeOn=()=>S.auto&&S.track=='room';
+const PR=()=>B[S.room]||B.lb;
+const RP={
+ lb:{at:21*60,when:'Tuesday, 9 PM, finals week',open:'Two students come in to study.',n0:2,k2:3,e2:'Three friends arrive',tr:[.8,1.7,.35,.5],surge:'A study group shows up',leave:'Everyone heads to bed'},
+ sl2:{at:23*60+30,when:'Finals week, 11:30 PM',open:'A quiet room of people studying alone.',n0:9,k2:4,e2:'Four classmates settle in',tr:[2.4,3.8,.08,.25],surge:'The midnight cram wave',leave:'2 AM, the last ones go to bed'},
+ sl3:{at:14*60+50,when:'Weekday, 2:50 PM',open:'A few students between classes.',n0:4,k2:6,e2:'A class just let out',tr:[1.2,2.2,.2,.5],surge:'Back-to-back classes end',leave:'Everyone leaves for dinner'},
+ gym:{at:6*60+40,when:'Weekday, 6:40 AM',open:'Early risers, short workouts, lots of coming and going.',n0:3,k2:4,e2:'The 7 AM regulars arrive',tr:[.45,.9,.12,.75],surge:'The pre-class rush',leave:'Everyone heads to class'},
+ lau:{at:11*60,when:'Sunday, 11 AM',open:'People drop off loads and leave.',n0:1,k2:3,e2:'Three people load machines',tr:[.6,1.1,.3,.85],surge:'The Sunday laundry rush',leave:'Machines finish, the room clears'},
+ party:{at:20*60+50,when:'Friday, 8:50 PM, room booked',open:'The hosts arrive early.',n0:2,k2:3,e2:'The hosts set up',tr:[2.6,4,.05,.2],surge:'Guests arrive, the party starts',leave:'11 PM, the party ends'},
+ roof:{at:18*60+20,when:'Saturday, 6:20 PM',open:'A few people out on the terrace.',n0:6,k2:5,e2:'Friends come up for the sunset',tr:[1.4,2.4,.25,.4],surge:'The sunset crowd',leave:'It gets dark and cold, everyone heads in'},
+ lobby:{at:17*60,when:'Weekday, 5 PM',open:'Mostly people passing through, a few waiting.',n0:3,k2:4,e2:'Residents come down for packages',tr:[.35,.8,.6,.6],surge:'The 5 PM mail rush',leave:'The mail room closes'}};
+const rp=()=>RP[S.room]||RP.lb;
+const roomPlan=()=>{const sp=PR(),r=rp(),n0=r.n0,c=n0+r.k2-2,g=Math.max(2,Math.min(sp.cap-c-1,Math.ceil(sp.comfy*.95)-c));return{n0,g,k2:r.k2}};
+function seedHist(){const sp=PR(),m=S.min;PIPE.hist=[];for(let k=28;k>=1;k--)PIPE.hist.push(Math.max(0,Math.round(base(sp,m-k*9)*(1+noise(sp,m-k*9)))))}
+function pipeReset(){const sp=PR();Object.assign(PIPE,{pk:[],hist:[],edge:null,dec:`Watching ${sp.name}.`,decTag:'',ast:'',door:[],lastIns:sp.ins,lastOuts:sp.outs,lastCount:-1,nextPk:0,periodT:0,sent:0});
+ PIPE.hv={fan:30,dmp:20,sp:70,fanT:30,dmpT:20,spT:70,mode:'Comfort'};PIPE.bms={count:sp.count,status:'Occupied',fc:0};PIPE.fl=[0,0,0,0,0,0]}
+function pipeApply(st,d){const sp=PR();PIPE.fl[st]=1;
+ if(st==1){PIPE.edge=d;PIPE.sent++}
+ if(st==2){PIPE.hist.push(d.c);if(PIPE.hist.length>40)PIPE.hist.shift();PIPE.fc=Math.round(Math.max(0,d.c*.6+base(sp,S.min+60)*.4))}
+ if(st==3){const r=d.c/sp.comfy,s=d.c==0?'empty':r>=.9?'busy':'ok';
+  if(s!==PIPE.ast){const was=PIPE.ast;PIPE.ast=s;
+   PIPE.dec=s=='busy'?`${sp.name} is at ${Math.round(r*100)}% of comfortable. App shows “Busy”. Ask the BMS for more fresh air.`:s=='empty'?`${sp.name} is empty. Tell the BMS it is unoccupied so it can set back heating and ventilation.`:was=='empty'?'People are back. Tell the BMS the room is occupied again.':`${d.c} people, within normal range. Keep the BMS updated.`;
+   PIPE.decTag='Automatic, within approved limits';log(S.min,sp,'Act',PIPE.dec,PIPE.decTag,'a')}
+  else{if(s=='ok')PIPE.dec=`${d.c} people, within normal range. Keep the BMS updated.`;PIPE.decTag=`Checked at ${d.ts} · no change needed`}}
+ if(st==4){PIPE.bms={count:d.c,status:d.c>0?'Occupied':'Unoccupied',fc:PIPE.fc}}
+ if(st==5){const r=Math.min(1.2,d.c/sp.comfy);if(d.c>0){PIPE.hv.fanT=Math.round(30+45*r/1.2);PIPE.hv.dmpT=Math.round(20+55*r/1.2);PIPE.hv.spT=r>=.9?70:71;PIPE.hv.mode=r>=.9?'More fresh air':'Comfort'}else{PIPE.hv.fanT=12;PIPE.hv.dmpT=8;PIPE.hv.spT=64;PIPE.hv.mode='Setback, saving energy'}}}
+function card(x,y,w,h,title,i){const on=PIPE.hl==i||(PIPE.hl==4&&i==5),f=PIPE.fl[i];ctx.shadowColor='#ff5b2e';ctx.shadowBlur=f*14;ctx.fillStyle=on?'#15110f':'#0e1114';ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.shadowBlur=0;
+ ctx.strokeStyle=on?'#ff5b2e':`rgba(233,237,240,${.14+f*.5})`;ctx.lineWidth=on?1.5:1;ctx.stroke();txt(title,x+10,y+17,{s:11.5,w:600,c:on?'#ff8e70':'#9aa3ab'})}
+function wrapTxt(s,x,y,w,lh,max,o){ctx.font=`${o.w||500} ${o.s}px Inter,system-ui`;const W=s.split(' ');let line='',n=0;for(let i=0;i<W.length;i++){const tst=line?line+' '+W[i]:W[i];if(ctx.measureText(tst).width>w&&line){if(n==max-1){txt(line+'…',x,y+n*lh,o);return}txt(line,x,y+n*lh,o);n++;line=W[i]}else line=tst}if(line)txt(line,x,y+n*lh,o)}
+function drawPipe(t){
+ const sp=PR(),dt=Math.max(.001,Math.min(.05,PIPE.lt?t-PIPE.lt:.02)),N=CW<700;PIPE.lt=t;
+ ctx.fillStyle='#07080a';ctx.fillRect(0,0,CW,CH);
+ // layout
+ const pad=10;let TH,cards=[],tiles=[];
+ if(!N){const cwm=Math.max(270,CW*.28);let tw=Math.min((CH-2*pad-10-84)*sp.w/sp.h,CW-2*pad-8-cwm),th=tw/sp.w*sp.h;TH={x:pad,y:pad,w:tw,h:th};
+  const ty=pad+th+10,tW=(tw-3*8)/4;for(let i=0;i<4;i++)tiles.push({x:pad+i*(tW+8),y:ty,w:tW,h:CH-ty-pad});
+  const cx=pad+tw+8,cw=CW-cx-pad,hs=[.16,.23,.22,.17,.22],tot=CH-2*pad-4*8;let y=pad;hs.forEach(f=>{const h=tot*f;cards.push({x:cx,y,w:cw,h});y+=h+8})}
+ else{const tw=CW-2*pad,th=Math.min(tw/sp.w*sp.h,CH*.36);TH={x:pad,y:pad,w:tw,h:th};const ty=pad+th+8,tW=(tw-3*6)/4;for(let i=0;i<4;i++)tiles.push({x:pad+i*(tW+6),y:ty,w:tW,h:56});
+  let y=ty+56+8;const h=(CH-y-pad-4*6)/5;for(let i=0;i<5;i++){cards.push({x:pad,y,w:tw,h});y+=h+6}}
+ PIPE.hit=[{r:TH,c:0}].concat(tiles.map(r=>({r,c:0})),cards.map((r,i)=>({r,c:[1,2,3,4,4][i]})));
+ // the room, as the ceiling sensor sees it
+ drawThermal(sp,TH.x,TH.y,TH.w,TH.h,t);pill(`${sp.name} · thermal sensor · ${fmt(S.min)}`,TH.x+8,TH.y+8,{s:11.5});
+ const sx=TH.w/sp.w,sy=TH.h/sp.h,dx=TH.x+sp.door.x*sx,dy=TH.y+TH.h-5;
+ if(sp.ins>PIPE.lastIns){PIPE.door.push({t:'IN +1',l:1.2});PIPE.lastIns=sp.ins}if(sp.outs>PIPE.lastOuts){PIPE.door.push({t:'OUT −1',l:1.2});PIPE.lastOuts=sp.outs}
+ PIPE.door=PIPE.door.filter(f=>{f.l-=dt;return f.l>0});const fa=PIPE.door.length?Math.min(1,PIPE.door[PIPE.door.length-1].l):0;
+ ctx.save();ctx.shadowColor='#ffb347';ctx.shadowBlur=18*fa;ctx.fillStyle=`rgba(255,179,71,${.35+fa*.65})`;ctx.fillRect(dx-sx*1.1,dy-1.5,sx*2.2,3);ctx.restore();
+ PIPE.door.slice(-1).forEach(f=>pill(f.t,dx+sx*1.2,dy-24-(1.2-f.l)*14,{s:11.5,bg:f.t[0]=='I'?'#ff5b2e':'#3a4148',c:f.t[0]=='I'?'#120500':'#e9edf0'}));
+ let dev=0;for(const a of sp.agents){if(a.state=='pass')continue;dev+=a.dev;for(let k=0;k<a.dev;k++){const px=TH.x+(a.x+.38+k*.2)*sx,py=TH.y+(a.y-.32)*sy,w=(t*.6+a.ph+k*.4)%1;ctx.fillStyle='#6fd3b8';ctx.beginPath();ctx.arc(px,py,2.4,0,6.283);ctx.fill();ctx.strokeStyle=`rgba(111,211,184,${(1-w)*.6})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(px,py,3+w*12,0,6.283);ctx.stroke()}}
+ // three sensors, one count
+ const passing=sp.agents.filter(a=>a.state=='pass').length,TL=[['Thermal',`${sp.count}`,passing?`${passing} passing, ignored`:'warm shapes'],['Door beam',`${sp.ins-sp.outs>=0?'+':''}${sp.ins-sp.outs}`,`in ${sp.ins} · out ${sp.outs}`],['Bluetooth',`${Math.round(dev/1.4)}`,`${dev} devices ÷ 1.4`],['Fused count',`${sp.count}`,`of ${sp.comfy} comfortable`]];
+ tiles.forEach((r,i)=>{const on=PIPE.hl==0,last=i==3;ctx.fillStyle=last?(on?'#1c110c':'#121518'):'#0e1114';ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,8);ctx.fill();ctx.strokeStyle=on?(last?'#ff5b2e':'rgba(255,91,46,.5)'):'#23282d';ctx.lineWidth=1;ctx.stroke();
+  const c=i==2?'#6fd3b8':i==1?'#ffb347':'#ffffff';txt(TL[i][0],r.x+8,r.y+15,{s:N?9.5:11,w:600,c:'#9aa3ab'});txt(TL[i][1],r.x+10,r.y+(N?38:Math.min(r.h-22,26+Math.min(48,r.h*.36))),{s:N?18:Math.min(48,r.h*.36),w:600,f:'Archivo',c});if(!N)txt(TL[i][2],r.x+8,r.y+r.h-9,{s:10.5,c:'#5d666e'})});
+ // packets: on a change, and once a minute
+ PIPE.frames+=dt*8;if(sp.count!==PIPE.lastCount){PIPE.lastCount=sp.count;PIPE.nextPk=t+1}
+ if((PIPE.nextPk&&t>=PIPE.nextPk)||t>PIPE.periodT){PIPE.nextPk=0;PIPE.periodT=t+8;PIPE.pk.push({seg:0,u:0,c:sp.count,ts:fmt(S.min)})}
+ const F=tiles[3],A=[{x:F.x+F.w/2,y:F.y+(N?28:F.h/2)}].concat(cards.map(c=>N?{x:c.x+18,y:c.y+c.h/2}:{x:c.x+12,y:c.y+c.h/2}));
+ if(!N){ctx.strokeStyle='#23282d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(F.x+F.w,F.y+F.h/2);ctx.bezierCurveTo(F.x+F.w+40,F.y+F.h/2,A[1].x-40,A[1].y,A[1].x,A[1].y);ctx.stroke();for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(A[i].x,A[i].y);ctx.lineTo(A[i+1].x,A[i+1].y);ctx.stroke()}}
+ const segP=(s,u)=>{const a=A[s],b=A[s+1];if(s==0&&!N){const v=1-u;const p0={x:F.x+F.w,y:F.y+F.h/2},p1={x:F.x+F.w+40,y:F.y+F.h/2},p2={x:b.x-40,y:b.y};return{x:v*v*v*p0.x+3*v*v*u*p1.x+3*v*u*u*p2.x+u*u*u*b.x,y:v*v*v*p0.y+3*v*v*u*p1.y+3*v*u*u*p2.y+u*u*u*b.y}}return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}};
+ PIPE.pk=PIPE.pk.filter(p=>{p.u+=dt/(p.seg==0?.9:.55);if(p.u>=1){p.seg++;p.u=0;pipeApply(p.seg,p);if(p.seg>=5)return false}
+  for(let i=6;i>=0;i--){const u=p.u-i*.05;if(u<0)continue;const q=segP(p.seg,u);ctx.globalAlpha=1-i/7;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(q.x,q.y,(3.2-i*.3),0,6.283);ctx.fill()}ctx.globalAlpha=1;return true});
+ PIPE.fl=PIPE.fl.map(v=>Math.max(0,v-dt*1.3));
+ // the stages
+ const hv=PIPE.hv,k=Math.min(1,dt*1.1);hv.fan+=(hv.fanT-hv.fan)*k;hv.dmp+=(hv.dmpT-hv.dmp)*k;hv.sp+=(hv.spT-hv.sp)*Math.min(1,dt*.7);
+ const [ce,cc,ca,cb,ch]=cards,o=N?34:10;
+ card(ce.x,ce.y,ce.w,ce.h,N?'Edge':'Edge gateway · inside the building',1);
+ if(N){txt(PIPE.edge?`{"count":${PIPE.edge.c},"ts":"${PIPE.edge.ts}"}`:'waiting for the first count',ce.x+o+40,ce.y+ce.h/2+4,{s:11,f:'ui-monospace,Menlo,monospace',c:'#ffd0bf'})}
+ else{txt(`${Math.round(184322+PIPE.frames).toLocaleString('en-US')} frames read · 0 images kept or sent`,ce.x+o,ce.y+36,{s:ce.w<380?11:12,c:'#c4cbd1'});txt(PIPE.edge?(ce.w<380?`{"ts":"${PIPE.edge.ts}","count":${PIPE.edge.c}}`:`{"space":"${sp.id}","ts":"${PIPE.edge.ts}","count":${PIPE.edge.c}}`):'Waiting for the first count…',ce.x+o,ce.y+Math.min(ce.h-10,56),{s:ce.w<380?11:12,f:'ui-monospace,Menlo,monospace',c:'#ffd0bf'})}
+ card(cc.x,cc.y,cc.w,cc.h,N?'Cloud':'Cloud · history and forecast',2);
+ {const gx=cc.x+(N?o+48:o),gw=cc.w-(N?o+48:o)-(N?90:110),gy=cc.y+(N?8:26),gh=cc.h-(N?16:36),H=PIPE.hist,mx=Math.max(sp.comfy*1.2,...H,PIPE.fc,4);
+  ctx.strokeStyle='#2c3238';ctx.setLineDash([3,4]);const cy=gy+gh-(sp.comfy/mx)*gh;ctx.beginPath();ctx.moveTo(gx,cy);ctx.lineTo(gx+gw,cy);ctx.stroke();ctx.setLineDash([]);
+  if(H.length>1){ctx.strokeStyle='#e9edf0';ctx.lineWidth=1.6;ctx.beginPath();H.forEach((v,i)=>{const x=gx+i/39*gw*.78,y=gy+gh-(v/mx)*gh;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+   const lx=gx+(H.length-1)/39*gw*.78,ly=gy+gh-(H[H.length-1]/mx)*gh;ctx.strokeStyle='#ff5b2e';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx+gw*.2,gy+gh-(PIPE.fc/mx)*gh);ctx.stroke();ctx.setLineDash([])}
+  txt(`Next hour ≈ ${PIPE.fc}`,cc.x+cc.w-10,cc.y+cc.h/2+(N?4:10),{s:N?11.5:13,w:600,a:'right',c:'#ff8e70'})}
+ card(ca.x,ca.y,ca.w,ca.h,N?'Agent':'DensityWatch agent',3);
+ if(N)wrapTxt(PIPE.dec,ca.x+o+44,ca.y+ca.h/2-3,ca.w-o-54,14,2,{s:11.5,c:'#e9edf0'});
+ else{wrapTxt(PIPE.dec,ca.x+o,ca.y+36,ca.w-20,16,Math.max(1,Math.floor((ca.h-46)/16)-1),{s:12.5,c:'#e9edf0'});txt(PIPE.decTag,ca.x+o,ca.y+ca.h-9,{s:11,c:'#6fd3b8'})}
+ card(cb.x,cb.y,cb.w,cb.h,N?'BMS':cb.w<400?'BMS · BACnet points':'Building management system · BACnet points',4);
+ if(N)txt(`Occupancy ${PIPE.bms.count} · ${PIPE.bms.status}`,cb.x+o+44,cb.y+cb.h/2+4,{s:11.5,c:'#e9edf0'});
+ else{const n=sp.bac,rows=[['Occupancy_Count',`AV-${n}01`,String(PIPE.bms.count)],['Occupancy_Status',`BV-${n}01`,PIPE.bms.status],['Forecast_Next_Hour',`AV-${n}02`,String(PIPE.bms.fc)]];rows.forEach((r,i)=>{const y=cb.y+36+i*16;if(y>cb.y+cb.h-4)return;txt(r[0],cb.x+o,y,{s:12,c:'#c4cbd1'});if(cb.w>=340)txt(r[1],cb.x+o+150,y,{s:11.5,c:'#5d666e'});txt(r[2],cb.x+cb.w-10,y,{s:12,w:600,a:'right'})})}
+ card(ch.x,ch.y,ch.w,ch.h,N?'HVAC':`HVAC · ${sp.name}`,5);
+ {const c1=hvacCalc(sp,PIPE.bms.count,'cp'),f1=hvacCalc(sp,PIPE.bms.count,'fx'),pc=Math.max(0,Math.round((1-c1.kw/f1.kw)*100));txt(N?`−${pc}%`:`${c1.kw.toFixed(1)} kW · ${pc}% below schedule`,N?ch.x+ch.w-44:ch.x+ch.w-46,ch.y+17,{s:11,w:600,a:'right',c:'#6fd3b8'})}
+ PIPE.ang+=dt*hv.fan*.12;{const fx=N?ch.x+ch.w-22:ch.x+ch.w-24,fy=N?ch.y+ch.h/2:ch.y+20,fr=N?9:Math.min(11,ch.h*.14);ctx.strokeStyle='#9aa3ab';ctx.lineWidth=1;ctx.beginPath();ctx.arc(fx,fy,fr+3,0,6.283);ctx.stroke();ctx.fillStyle='#c4cbd1';for(let i=0;i<3;i++){const a=PIPE.ang+i*2.094;ctx.beginPath();ctx.ellipse(fx+Math.cos(a)*fr*.5,fy+Math.sin(a)*fr*.5,fr*.5,fr*.2,a,0,6.283);ctx.fill()}}
+ if(N)txt(`Fan ${Math.round(hv.fan)}% · Damper ${Math.round(hv.dmp)}% · ${hv.sp.toFixed(1)}°F`,ch.x+o+44,ch.y+ch.h/2+4,{s:11.5,c:'#e9edf0'});
+ else{const bx=ch.x+o+112,bW=Math.max(30,ch.x+ch.w-52-bx),R2=[['Ventilation fan',hv.fan,`${Math.round(hv.fan)}%`],['Fresh-air damper',hv.dmp,`${Math.round(hv.dmp)}%`]];R2.forEach((r,i)=>{const y=ch.y+40+i*18;txt(r[0],ch.x+o,y+4,{s:11.5,c:'#c4cbd1'});ctx.fillStyle='#1b2025';ctx.fillRect(bx,y-2,bW,6);ctx.fillStyle=hv.mode[0]=='S'?'#6fd3b8':'#e9edf0';ctx.fillRect(bx,y-2,bW*r[1]/100,6);txt(r[2],ch.x+ch.w-10,y+4,{s:11.5,w:600,a:'right'})});
+  txt(`Setpoint ${hv.sp.toFixed(1)}°F · ${hv.mode}`,ch.x+o,ch.y+ch.h-10,{s:12,w:600,c:hv.mode[0]=='S'?'#6fd3b8':hv.mode[0]=='M'?'#ff8e70':'#e9edf0'})}
+}
+const roomStay=()=>PR().agents.filter(a=>a.state=='stay');
+function roomSet(n){const sp=PR();PIPE.g=0;PIPE.want=n;sp.agents.forEach(a=>{if(a.spot)a.spot.taken=false});sp.agents=[];for(let i=0;i<n;i++)spawn(sp,true);sp.ins=n;sp.outs=0;sp.count=n;sp.bias=n;pipeReset()}
+const RB2=[
+ {c:0,get h(){return`A ceiling sensor watches ${PR().name}`},get p(){return`${rp().when}. ${rp().open}`},d:6,go(){autoReset();S.speed=.1;jump(rp().at);S.focus=S.room;PR().heater=false;roomSet(0);seedHist();S.trT=.2;PIPE.want=rp().n0}},
+ {c:0,h:'Someone walks in',p:'A new warm shape, a door-beam IN, and a new scrambled phone signal.',d:7,go(){PIPE.want++;S.trT=0}},
+ {c:0,get h(){return rp().e2},p:'Every sensor goes up together.',d:7,go(){PIPE.want+=rp().k2;S.trT=0}},
+ {c:0,h:'Someone just passes through',p:'The thermal sensor sees them walk straight through. Not counted.',d:7,go(){passThrough(PR())}},
+ {c:0,h:'Two people leave',p:'The beam counts OUT and the count drops.',d:7,go(){PIPE.want=Math.max(0,PIPE.want-2);S.trT=0}},
+ {c:0,h:'Three sensors, one count',p:'Thermal, door beam and Bluetooth are combined into one number.',d:6,go(){}},
+ {c:1,h:'The gateway makes one number',p:'Inside the building. Raw frames are deleted on the spot.',d:7,go(){}},
+ {c:1,h:'Only a count leaves',p:'A space, a time and a number. No images, no names, no device IDs.',d:7,go(){PIPE.nextPk=PIPE.lt+.2}},
+ {c:2,h:'The cloud learns the room’s rhythm',p:'Each count joins the history and the forecast updates.',d:7,go(){}},
+ {c:2,get h(){return rp().surge},get p(){return`${PIPE.g||roomPlan().g} more people. The forecast climbs.`},d:9,go(){const sp=PR(),n=PIPE.want;PIPE.g=Math.max(2,Math.min(sp.cap-n-1,Math.ceil(sp.comfy*.95)-n));PIPE.want+=PIPE.g;S.trT=0}},
+ {c:3,h:'The agent decides',get p(){return`${PR().name} is busy. The app says so, and the BMS is asked for more fresh air.`},d:9,go(){}},
+ {c:4,h:'The BMS gets new values',p:'Occupancy arrives as BACnet points, like any other sensor.',d:7,go(){}},
+ {c:4,h:'HVAC responds',p:'Ventilation ramps up and the fresh-air damper opens.',d:8,go(){}},
+ {c:4,get h(){return rp().leave},p:'The room empties. The BMS marks it unoccupied.',d:10,go(){PIPE.want=0;const st=roomStay(),gap=Math.min(450,5000/Math.max(1,st.length));st.forEach((a,i)=>setTimeout(()=>senRemove(PR(),a),i*gap));PR().bias=-999}},
+ {c:4,h:'Energy saved',p:'Ventilation drops to minimum and the heating setpoint eases back.',d:10,go(){}}];
+const CHAP=['Sensing','Edge','Cloud forecast','Agent','BMS and HVAC'];
+function watchChap(c){S.track='room';if(!S.auto)setMode('auto');autoGo(0);const j=RB2.findIndex(x=>x.c==c);if(j<=0)return;
+ const{n0,g}=roomPlan(),n=c>=3?n0+2+g:n0+2;roomSet(n);
+ const ts=fmt(S.min);seedHist();if(c>=2){for(let k=0;k<14;k++)PIPE.hist.push(Math.max(0,Math.round(n0+(n-n0)*k/13)))}
+ for(let st=1;st<Math.min(c+1,4);st++)pipeApply(st,{c:n,ts});PIPE.fl=[0,0,0,0,0,0];
+ autoGo(j);PIPE.nextPk=PIPE.lt+.3}
+const EB=[
+ {w:'Busy',h:'A busy lounge on a winter night',p:'9 people in Lounge B. The BMS sizes fresh air to them, and the fan and damper match the crowd.',d:8,go(){autoReset();S.focus='lb';EN.sid=null;EN.mode='cp';EN.lim=4;EN.out=28;EN.hold=9;S.speed=1}},
+ {w:'Leaving',h:'People start to leave',p:'Each new count reaches the BMS in about a second. The fan slows and the fresh-air damper closes.',d:8,go(){EN.hold=4}},
+ {w:'Empty',h:'The room empties',p:'Unoccupied. The setpoint eases back 4°F and fresh air drops to the minimum.',d:10,go(){EN.hold=0}},
+ {w:'Schedule',h:'The same room on a fixed schedule',p:'Without counts, the BMS keeps full air and 70°F until 11 PM, even with nobody there.',d:8,go(){EN.mode='fx'}},
+ {w:'Savings',h:'Back to CrowdPulse',p:'The shaded gap between the two lines is energy saved, minute by minute.',d:7,go(){EN.mode='cp'}},
+ {w:'Summer',h:'A summer afternoon',p:'Same logic for cooling: the empty room floats up to 78°F instead of being cooled to 74°F.',d:9,go(){EN.out=90;EN.hold=0}},
+ {w:'Arrive',h:'A group arrives',p:'The count goes up, the BMS hears it, and cooling and fresh air return before the room gets stuffy.',d:9,go(){EN.hold=8}},
+ {w:'Year',h:'It adds up',p:'Across all eight rooms for a full year, Fulton Commons saves a simulated $118,000 on energy.',d:8,go(){EN.out=28;EN.hold=0}}];
+const AB=()=>S.track=='room'?RB2:S.track=='energy'?EB:BEATS;
+
+function autoGo(i){S.autoI=i;S.autoT=0;S.autoNote='';S.autoDone=0;AB()[i].go();renderPanel();const c=$('#acap');if(c){c.classList.remove('in');void c.offsetWidth;c.classList.add('in')}}
+function roomTraffic(dt){if(!pipeOn())return;const sp=PR();S.trT=(S.trT??0)-dt;if(S.trT>0)return;
+ const tr=rp().tr,live=sp.agents.filter(a=>a.state=='enter'||a.state=='stay').length,inr=sp.agents.filter(a=>a.state!='pass'&&a.state!='gone').length,st=roomStay(),W=PIPE.want||0,pick=a=>a[Math.floor(R()*a.length)],d=Math.abs(live-W);
+ if(inr<W){senAdd(sp);S.trT=d>6?.12:.3+R()*.25;return}
+ if(live>W&&st.length){senRemove(sp,pick(st));S.trT=d>6?.12:.35+R()*.3;return}
+ S.trT=tr[0]+R()*(tr[1]-tr[0]);
+ if(R()<tr[2]){passThrough(sp);return}
+ if(W>0&&st.length&&R()<tr[3])senRemove(sp,pick(st))}
+function autoTick(dt){roomTraffic(dt);if(S.autoI<0){autoGo(0);return}S.autoT+=dt;const b=AB()[S.autoI];
+ (b.at||[]).forEach(([s,f],j)=>{if(S.autoT>=s&&!(S.autoDone&1<<j)){S.autoDone|=1<<j;f();renderAuto()}});
+ if(S.autoT>=b.d){autoGo((S.autoI+1)%AB().length);return}
+ const pr=$('#acap .pr i');if(pr)pr.style.width=Math.min(100,S.autoT/b.d*100)+'%';
+ const bp=$('.beats .on i');if(bp)bp.style.width=Math.min(100,S.autoT/b.d*100)+'%'}
+function renderAuto(){const c=$('#acap');if(!c)return;if(!S.auto){c.innerHTML='';return}const b=AB()[Math.max(0,S.autoI)];
+ c.innerHTML=`<small>${S.track=='energy'?`Energy savings · ${S.autoI+1} of ${EB.length}`:S.track=='room'?`Inside one room · ${CHAP[b.c]} · ${S.autoI+1} of ${RB2.length}`:`Autopilot · ${b.w} · ${S.autoI+1} of ${BEATS.length}`}</small><b>${esc(b.h)}</b><span>${esc(S.autoNote||b.p)}</span><div class="pr"><i></i></div>`}
+function PA(){const cb=RB2[Math.max(0,S.autoI)].c;return`<div class="beats">${S.track=='energy'?EB.map((b,i)=>`<button class="bt ${i==S.autoI?'on':i<S.autoI?'done':''}" data-beat="${i}"><span class="when">${b.w}</span><span>${esc(b.h)}</span><i></i></button>`).join(''):S.track=='room'?CHAP.map((h,i)=>`<button class="bt ${i==cb?'on':i<cb?'done':''}" data-chap="${i}" title="Watch the ${h} part run"><span class="when">${i+1}</span><span>${h}</span><i></i></button>`).join(''):BEATS.map((b,i)=>`<button class="bt ${i==S.autoI?'on':i<S.autoI?'done':''}" data-beat="${i}"><span class="when">${b.w}</span><span>${esc(b.h)}</span><i></i></button>`).join('')}</div>
+<button class="btn sm" data-mode="hand">Take control instead</button><div id="d-ans" hidden></div>`}
+function setMode(m){EN.hold=null;SP.forEach(x=>x.bias=0);S.auto=m=='auto';const app=$('#stage').closest('.app,body');app.classList.toggle('auto',S.auto);
+ $('#stage').getRootNode().querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode==m&&b.closest('.mode')));
+ if(S.auto){S.step=0;S.autoI=-1;NET.hubs={};renderPanel()}else{autoReset();PR().bias=0;S.autoFocus=null;renderAuto();go(0);S.speed=1;renderBar()}}
+
+function renderPanel(){$('#stage').classList.toggle('tall',!S.auto&&(S.step==7||S.step==8)||S.auto&&S.track=='energy');$('#panel').innerHTML=S.auto?PA():PANELS[S.step]();renderBar();renderRail();renderAuto();
+ $('#prev').style.visibility=S.step?'visible':'hidden';$('#next').textContent=NEXTL[S.step];S.logShown=-1;S.pendShown=null;upd()}
+function bmsTable(sp){const f=Math.round(base(sp,S.min+60)),pk=peakTomorrow(sp),n=sp.bac;
+ return`<table><thead><tr><th>BACnet point</th><th>Object</th><th style="text-align:right">Value</th></tr></thead><tbody>
+<tr><td>Occupancy_Count</td><td>AV-${n}01</td><td class="n">${S.fail==sp.id?'unreliable':sp.count}</td></tr>
+<tr><td>Occupancy_Status</td><td>BV-${n}01</td><td class="n">${sp.count>0?'Occupied':'Unoccupied'}</td></tr>
+<tr><td>Forecast_Next_Hour</td><td>AV-${n}02</td><td class="n">${f}</td></tr>
+<tr><td>Forecast_Day_Ahead (peak)</td><td>AV-${n}03</td><td class="n">${pk.v} at ${fmt(pk.t)}</td></tr>
+<tr><td>Data_Confidence</td><td>MSV-${n}01</td><td class="n">${conf(sp)}</td></tr></tbody></table>`}
+function statusOf(sp){const r=sp.count/sp.comfy;return r>=.9?['Busy','#ff5b2e']:r>=.5?['Moderate','#ffc04a']:['Calm','#6fd3b8']}
+function appHTML(){const it=SP.filter(s=>s.id!='lobby'&&s.id!='party').map(sp=>{const[st,c]=statusOf(sp);let d;
+  if(sp.id=='lau'){d=`${8-washersInUse()} of 8 washers available`}else if(sp.type=='study'){d=`${Math.max(0,sp.comfy-sp.count)} seats free`}else if(st=='Busy'){d=`Busy now, quieter after ${fmtH(quieterAfter(sp,S.min))}`}else d=`${st} now`;
+  return`<div class="it"><i style="background:${c}"></i><div><b>${esc(sp.name)}</b><span>${d}</span></div></div>`}).join('');
+ const ov=S.overflow?`<div class="it"><i style="background:#6fd3b8"></i><div><b>Seminar Room 1B, overflow study</b><span>Open until 2 AM · 26 seats free</span></div></div>`:'';
+ return`<div class="phone"><div class="scr"><div class="hd">Fulton Commons</div><div class="sub">Find a calm space · ${fmt(S.min)}</div>${ov}${it}<div class="sub" style="margin-top:12px">Counts only. You are never identified.</div></div></div>`}
+function staffTable(){return`<table><thead><tr><th>Space</th><th style="text-align:right">Now</th><th style="text-align:right">Of fire code</th><th>Sensor</th></tr></thead><tbody>${SP.map(sp=>`<tr><td>${esc(sp.name)}</td><td class="n">${S.fail==sp.id?'–':sp.count}</td><td class="n">${Math.round(sp.count/sp.cap*100)}%</td><td>${S.fail==sp.id?'<span style="color:#ffc04a">Silent</span>':'OK'}</td></tr>`).join('')}</tbody></table>`}
+function ownerHTML(){const u=[['Study Lounge 2',61],['Study Lounge 3',57],['Gym',48],['Laundry',44],['Lounge B',39],['Lobby and mail',35],['Party Room',9],['Rooftop Terrace',4]];
+ return`<div class="card"><div class="t">November 2026 · simulated figures</div><div class="kpi" style="margin:4px 0"><div class="big" style="font-size:40px">−17%</div><div class="u">estimated lounge HVAC energy vs fixed schedules</div></div></div>
+<h3>Share of open hours each space was in use</h3><div class="bars">${u.map(([n,v])=>`<div class="r"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${v<10?'#ff5b2e':'#9aa3ab'}"></i></div><b>${v}%</b></div>`).join('')}</div>
+<h3>Recommendations</h3><ul class="safe"><li>The rooftop terrace was used 4% of the time this winter. Consider seasonal hours, or converting part of it to an enclosed study space.</li><li>Study lounges run past comfortable capacity on 9 of 30 evenings. A permanent overflow room during finals would cover it.</li><li>The Party Room sits empty 91% of the time. Let it double as a bookable study room on weeknights.</li></ul>`}
+function renderLogs(){
+ if(S.logShown!==S.logV){const fr=S.logShown<0?0:Math.min(3,S.logV-(S.logPrev??S.logV));S.logPrev=S.logV;S.logShown=S.logV;document.querySelectorAll('.logbox').forEach(el=>{const n=+el.dataset.n;el.innerHTML=S.log.length?S.log.slice(0,n).map((e,ix)=>`<div class="e${ix<fr?' new':''}"><span class="tm">${e.t}</span><div><span class="ph">${e.ph}</span>${esc(e.sp)}: ${esc(e.text)}${e.tag?`<br><span class="tg ${e.cls||''}">${esc(e.tag)}</span>`:''}</div></div>`).join(''):'<div class="empty">Watching. Nothing has needed action yet.</div>'})}
+ const key=S.pend.map(p=>p.id).join();if(S.pendShown!==key){S.pendShown=key;document.querySelectorAll('.pendbox').forEach(el=>{el.innerHTML=S.pend.length?S.pend.map(p=>`<div class="pend"><div class="who">${esc(p.who)} decides · ${fmt(p.m)}</div><p>${esc(p.text)}</p><div class="bs">${p.opts.map((o,i)=>`<button class="btn sm${i==0?' pri':''}" data-pend="${p.id}" data-o="${i}">${esc(o)}</button>`).join('')}</div></div>`).join(''):'<div class="empty">Nothing needs a decision right now.</div>'})}}
+function upd(){if(S.step==8&&!S.auto)updEnergy();
+ const sp=B[S.focus];
+ $('#clock').innerHTML=`${fmt(S.min)}<span>Mon 7 Dec${S.finals?' · finals week':''}${S.rain?' · rain':''}</span>`;
+ const set=(id,v)=>{const e=document.getElementById(id);if(e)e.innerHTML=v};
+ if(S.step==1){set('k-raw',S.fail==sp.id?'–':sp.raw);const tr=sp.raw-sp.count;set('k-sub',`warm shapes in view${tr?` · ${tr} passing through, not counted`:''}<br>counted: <b style="color:#e9edf0">${sp.count}</b> people`);
+  const dev=sp.agents.reduce((a,b)=>a+b.dev,0);set('k-sens',S.sensor=='door'?`<div class="row"><span>In minus out since midnight</span><b>${sp.ins-sp.outs}</b></div>`:S.sensor=='wifi'?`<div class="row"><span>Scrambled devices nearby</span><b>${dev}</b></div><div class="row"><span>Corrected (÷1.4 devices each)</span><b>${Math.round(dev/1.4)} people</b></div>`:`<div class="row"><span>Warm shapes this frame</span><b>${sp.raw}</b></div>`)}
+ if(S.step==2){set('e-fr',Math.round(S.frames).toLocaleString('en-US'));set('e-tr',S.transients);
+  set('e-pk',S.packets.slice(0,4).map(p=>`<code>{"space":"${p.space}","ts":"${p.ts}","count":${p.count},"confidence":"${p.confidence}"}</code>${p.q?' <span class="note">queued</span>':''}`).join('<br>')||'<span class="note">First packet in under a minute.</span>');
+  const th=S.fail==sp.id?null:sp.count,door=sp.ins-sp.outs+(sp.count>2?1:0),dev=sp.agents.reduce((a,b)=>a+(b.state!='pass'?b.dev:0),0);
+  set('e-fuse',`<div class="row"><span>Thermal sensor</span><b>${th??'silent'}</b></div><div class="row"><span>Door counter, in minus out</span><b>${door}</b></div><div class="row"><span>Wi-Fi, ${dev} devices ÷ 1.4</span><b>${Math.round(dev/1.4)}</b></div><div class="row" style="border-top:1px solid #23282d;margin-top:4px;padding-top:6px"><span>Settled count</span><b style="color:#ff8e70">${th??door}</b></div><p class="note" style="margin:6px 0 0">Rule: thermal leads, the door counter catches drift, Wi-Fi is a backup. ${th==null?'Thermal is silent, so the door counter takes over at low confidence.':door!==th?'The door counter is off by one after someone held the door, so thermal wins.':'All three agree.'}</p>`)}
+ if(S.step==3){const f=base(sp,S.min+60),pkv=[];let pk=0,pt=S.min;for(let m=S.min;m<=S.min+120;m+=5){const v=base(sp,m);if(v>pk){pk=v;pt=m}}
+  set('p-short',`<b>${esc(sp.name)}: ${sp.count} now, about ${Math.round(f)} in an hour${pk>sp.count+1?`, peaking near ${Math.round(pk)} around ${fmt(ceil15(pt))}`:''}.</b><div class="note">Confidence ${conf(sp).toLowerCase()} · range ±${Math.round(.8+f*.14)} people</div>`);
+  const p=peakTomorrow(sp);let e0=null,e1=null;for(let t=0;t<720;t+=15){if(base(sp,t)<.5){if(e0==null)e0=t;e1=t+15}else if(e0!=null&&t>e0+30)break}
+  set('p-day',`<b>Tomorrow: busiest around ${fmt(p.t)} (about ${p.v} people)${e0!=null&&e1-e0>=60?`, empty ${fmt(e0)} to ${fmt(e1)}`:''}.</b><div class="note">The BMS uses this to pre-heat or pre-cool only the rooms that will be used.</div>`)}
+ if(S.step==5){const tb=$('#tabbody');if(tb){
+  if(tb.dataset.k!==S.tab+S.focus){tb.dataset.k=S.tab+S.focus;
+   tb.innerHTML=S.tab=='bms'?`<div class="card"><div class="t">BACnet/IP device 4120 \u00b7 CrowdPulse-GW-01</div><div id="bmsx"></div></div><p class="note">The BMS decides what to do with these values. Its safety logic always comes first, and if CrowdPulse goes offline it returns to its normal schedule.</p><div class="form">${spaceSel().replace('id="spsel"','id="spsel2"').replace('for="spsel"','for="spsel2"')}</div>`
+    :S.tab=='app'?'<div id="appx"></div>':S.tab=='staff'?`<div id="stx"></div><h3>Alerts</h3>${pendBox()}<h3>Cleaning tickets</h3><div id="tkx"></div>`:ownerHTML();S.pendShown='x'}
+  if(S.tab=='bms')set('bmsx',bmsTable(sp));
+  if(S.tab=='app')set('appx',appHTML());
+  if(S.tab=='staff'){set('stx',staffTable());set('tkx',S.tickets.length?S.tickets.map(t=>`<div class="row"><span>${esc(t.text)}</span><b>${t.t}</b></div>`).join(''):'<div class="empty">No tickets yet today. One is created at 11 PM if the gym passes 120 visits.</div>')}}}
+ if(S.step==7)set('c-bms',bmsTable(sp));
+ renderLogs()}
+
+/* ---------- events ---------- */
+function go(i){i=(i+STEPS.length)%STEPS.length;if(S.playing&&i!==6){clearInterval(S.playing);S.playing=null}
+ const wasNet=netOn(),prev=S.step;if(NETSTEPS.includes(i)&&!NETSTEPS.includes(prev))S.speed=1;if(!NETSTEPS.includes(i))S.speed=.1;
+ if(prev==8&&i!==8){EN.hold=null;B[S.focus].bias=0}if(i==8&&prev!==8){S.speed=1;EN.sid=null}
+ S.step=i;if(netOn()&&!wasNet)NET.hubs={};renderPanel();
+ const st=$('#stage');st.classList.remove('swap');void st.offsetWidth;if(prev!==i)st.classList.add('swap');const pb=$('#panel');pb.classList.remove('anim');void pb.offsetWidth;pb.classList.add('anim');
+ try{history.replaceState(null,'','#'+STEPS[i][0])}catch(e){}
+ if(innerWidth<980)window.scrollTo({top:0,behavior:'smooth'})}
+function playDay(i){const d=DAY[i];S.dayI=i;if(d.m==null){S.tab='owner';S.focus='lb';go(5);return}
+ S.focus=d.f;jump(d.m);if(d.fx)d.fx(d.m);S.logShown=-1;renderPanel()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.watch!=null){watchChap(+b.dataset.watch);return}
+ if(b.dataset.en!=null){const sp=B[S.focus],v=b.dataset.en;if(v=='reset'){enReset();return}if(v=='auto'){EN.hold=null;sp.bias=0;renderPanel();return}
+  const cur=EN.hold??sp.count;EN.hold=v=='full'?Math.round(sp.comfy):v=='0'?0:Math.max(0,Math.min(sp.cap,cur+(+v)));renderPanel();return}
+ if(b.dataset.eo!=null){EN.out=+b.dataset.eo;renderPanel();return}
+ if(b.dataset.autoen!=null){S.track='energy';setMode('auto');return}
+ if(b.dataset.chap!=null){watchChap(+b.dataset.chap);return}
+ if(b.dataset.beat!=null){autoGo(+b.dataset.beat);return}
+ if(b.dataset.mode){setMode(b.dataset.mode);return}
+ if(b.dataset.sx){const sp=B[S.focus],k=b.dataset.sx;if(k=='group')for(let i=0;i<5;i++)setTimeout(()=>senAdd(sp),i*280);if(k=='pass'){passThrough(sp);setTimeout(()=>passThrough(sp),900)}if(k=='heater'){sp.heater=!sp.heater;renderPanel()}if(k=='clear'){sp.agents.filter(a=>a.state=='stay'||a.state=='enter').forEach((a,i)=>setTimeout(()=>leave(sp,a,false),i*120));sp.bias=-999}if(k=='reset'){sp.bias=0;sp.heater=false;renderPanel()}return}
+ if(b.dataset.aprs!=null){autoGo(0);return}
+ if(b.dataset.go!=null){go(+b.dataset.go);return}
+ if(b.dataset.seg=='emode'||b.dataset.seg=='elim'){if(b.dataset.seg=='emode')EN.mode=b.dataset.v;else EN.lim=+b.dataset.v;renderPanel();return}
+ if(b.dataset.seg){const k=b.dataset.seg,v=b.dataset.v;if(k=='speed')S.speed=+v;else S[k]=v;if(k=='track'){PR().bias=0;EN.hold=null;SP.forEach(x=>x.bias=0);S.autoI=-1;NET.hubs={};renderPanel();return}if(k=='sensor'||k=='tab'){renderPanel()}else renderBar();return}
+ if(b.dataset.t){const k=b.dataset.t;if(k=='fail')S.fail=S.fail==S.focus?null:S.focus;else S[k]=!S[k];
+  if(k=='outage'&&!S.outage&&S.buffered){log(S.min,null,'Monitor',`Internet restored. The gateway uploaded ${S.buffered} buffered counts; no data was lost.`,'Health check','a');S.buffered=0}
+  if(k=='outage'&&S.outage)log(S.min,null,'Monitor','Internet connection lost. The gateway keeps counting locally and will upload when the link returns. The BMS keeps receiving local BACnet values.','Health check','h');
+  if(k=='alarm'&&!S.alarm)log(S.min,null,'Monitor','Fire alarm cleared by staff. CrowdPulse resumed normal suggestions.','Safety override','a');
+  if(k=='party'&&S.party&&!inParty(S.min))log(S.min,B.party,'Reason','Party Room booking added for 7:30 to 11:30 PM. The forecast now expects it near capacity during the booking.','Automatic','a');
+  if(k=='party'&&S.party&&S.step==4)S.focus='party';
+  setTimeout(()=>{const m=Math.floor(S.min);think(m,m)},400);
+  renderPanel();return}
+ if(b.dataset.pend){const p=S.pend.find(x=>x.id==b.dataset.pend);if(!p)return;const sp=B[p.sp],o=+b.dataset.o;S.pend=S.pend.filter(x=>x!==p);
+  if(p.kind=='overflow'){if(o==0){S.overflow=true;log(S.min,sp,'Act','Hall manager approved. Seminar Room 1B is open as overflow study space until 2 AM, and the resident app now lists it.','Approved by a person','a')}else log(S.min,sp,'Learn','Hall manager kept the overflow room closed. Noted for future finals weeks.','Decided by a person','a')}
+  else log(S.min,sp,o==0?'Act':'Learn',o==0?`Staff dispatched to ${sp.name} to manage entry.`:`Staff acknowledged the ${sp.name} alert without action.`,'Decided by a person','a');
+  S.pendShown='x';upd();return}
+ if(b.dataset.ask!=null){const i=+b.dataset.ask,a=ASK[i];if(!S.asked.includes(i))S.asked.unshift(i);log(S.min,null,'Guard',`Owner request: “${a.q}” ${a.ok==1?'Answered with aggregate counts.':a.ok==2?'Routed to a manager.':'Refused and logged for audit.'}`,a.ok==1?'Allowed':a.ok==2?'Manager decides':'Refused and logged',a.ok==1?'a':a.ok==2?'h':'x');$('#d-ans').innerHTML=S.asked.map(ans).join('');upd();return}
+ if(b.dataset.teach!=null){const sp=B[$('#tsp').value],v=Math.round(+$('#tv').value);if(!(v>=1&&v<=sp.cap)){$('#tv').value=sp.comfy;return}const old=sp.comfy;sp.comfy=v;sp.st.busy=0;log(S.min,sp,'Learn',`Staff correction saved: comfortable capacity is ${v}, not ${old}. Alerts and the resident app use the new number, and it stays with the building when staff change.`,'Learned from staff','a');upd();return}
+ if(b.dataset.day!=null){if(S.playing){clearInterval(S.playing);S.playing=null}playDay(+b.dataset.day);return}
+ if(b.dataset.play!=null){if(S.playing){clearInterval(S.playing);S.playing=null;renderPanel();return}let i=S.dayI>=5?0:S.dayI+1;playDay(i);S.playing=setInterval(()=>{if(S.dayI>=5){clearInterval(S.playing);S.playing=null;renderPanel();return}playDay(S.dayI+1)},9000);renderPanel()}
+});
+document.addEventListener('input',e=>{if(e.target.id=='en-out'){EN.out=+e.target.value;const o=$('#en-outv');if(o)o.textContent=EN.out+'°F'}});
+document.addEventListener('change',e=>{if(e.target.id=='rmsel'){PR().bias=0;S.room=e.target.value;S.autoI=-1;renderPanel();return}if(e.target.id=='spsel'||e.target.id=='spsel2'){if(S.step==8){B[S.focus].bias=0;EN.hold=null}S.focus=e.target.value;S.packets=[];renderPanel()}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key=='ArrowRight')stepBy(1);if(e.key=='ArrowLeft'&&S.step)stepBy(-1)});
+$('#prev').onclick=()=>stepBy(-1);$('#next').onclick=()=>stepBy(1);
+
+/* ---------- boot ---------- */
+fillHist();SP.forEach(settle);SP.forEach(sp=>{sp.count=sp.raw=sp.agents.length});
+log(S.min-6,B.sl2,'Monitor','Study Lounge 2 at 112% of comfortable capacity during finals week.','');
+log(S.min-3,B.gym,'Act','Gym count dropped below 70% of comfortable capacity. Resident app now shows "Moderate".','Automatic','a');
+const h0=(location.hash||'').slice(1),i0=STEPS.findIndex(s=>s[0]==h0);S.step=i0>0?i0:0;if(NETSTEPS.includes(S.step))S.speed=1;
+if(S.auto)$('#stage').closest('.app,body').classList.add('auto');
+renderPanel();
+window.addEventListener('hashchange',()=>{const i=STEPS.findIndex(s=>s[0]==location.hash.slice(1));if(i>=0&&i!==S.step)go(i)});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now(),acc=0,ua=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(S.auto)autoTick(dt);tick(dt);acc+=dt;ua+=dt;
+ if(acc>=(reduce?.5:pipeOn()?1/40:netOn()?(CW<600?1/32:1/62):S.step==1||S.step==8?1/40:1/20)){acc=0;draw(now/1000)}if(ua>=.3){ua=0;upd()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
