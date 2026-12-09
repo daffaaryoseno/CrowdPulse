@@ -2940,7 +2940,7 @@ rail.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)retur
 /* rising cards */
 const RV=[];
 const add=(sel,stag)=>{const els=[...document.querySelectorAll(sel)];els.forEach(el=>{const d=stag?[...el.parentNode.children].filter(c=>c.matches(sel)).indexOf(el)*.14:0;RV.push({el,d,done:false})})};
-if(!RM){add(".band h2");add(".band .lede");add(".figs,.split,.who,.term,.close form,.sub3,.livebox,.src");add(".prod>div",1);add(".never li",1);add(".advg>div",1);add(".figh");if(innerWidth<760){add(".waste li",1);add(".sol>div",1);add(".learn li",1);add(".loop>div",1);add(".arch .st",1)}add(".learnh");add(".mix")}
+if(!RM){add(".band h2");add(".band .lede");add(".figs,.arch,.split,.who,.term,.close form,.sub3,.livebox,.src");add(".prod>div",1);add(".never li",1);add(".advg>div",1);add(".figh");add(".waste li",1);add(".sol>div",1);add(".learn li",1);add(".loop>div",1);add(".learnh");add(".mix")}
 const onShow=new Map();
 const rise=()=>{const H=innerHeight;for(const r of RV){if(r.done)continue;const top=r.el.getBoundingClientRect().top;const k=cl((H*1.02-top)/(H*.34)-r.d);const e=1-Math.pow(1-k,3);
   if(k>=1){r.el.style.transform="";r.el.style.opacity="";r.done=true;const f=onShow.get(r.el);if(f)f();continue}
@@ -3106,7 +3106,7 @@ let lastY=-1,lastW=0,lastF=0,wh=null;
 
 /* one-by-one reveal: the grid holds still while each item lights up in turn as you scroll */
 const SEQ=[];
-if(!RM)[["#problem .waste",">li"],["#problem .figs",">div"],[".sol",">div"],[".learn",">li"],[".arch",">.st"],[".loop",">div"]].forEach(([sel,it])=>document.querySelectorAll(sel).forEach(g=>{
+if(false)[].forEach(([sel,it])=>document.querySelectorAll(sel).forEach(g=>{
   const w=document.createElement("div");w.className="seqw";g.parentNode.insertBefore(w,g);const st=document.createElement("div");st.className="seqs";w.appendChild(st);st.appendChild(g);
   const c=document.createElement("div");c.className="seqc";c.setAttribute("aria-hidden","true");st.appendChild(c);SEQ.push({w,st,g,c,items:[...g.querySelectorAll(":scope"+it)],on:false,k:-9})}));
 const pad2=n=>String(n).padStart(2,"0");
