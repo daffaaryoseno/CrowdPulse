@@ -170,6 +170,9 @@ h2{font-size:clamp(32px,4vw,52px);margin:0 0 20px;max-width:18em}
 .learn.seqon>li.sq-a,.learn.seqon>li.sq-d{border-top-color:var(--sig)}
 .loop.seqon>div.sq-a::before,.loop.seqon>div.sq-d::before{background:var(--sig);border-color:var(--sig);box-shadow:0 0 14px var(--sig)}
 .loop.seqon>div.sq-a h3,.learn.seqon>li.sq-a{color:var(--ink)}
+#problem .figs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#problem .figs strong{font-size:clamp(36px,4.2vw,58px)}
+@media(max-width:700px){#problem .figs{grid-template-columns:minmax(0,1fr)}}
 .figh{font:500 17px Inter,sans-serif;margin:48px 0 0;color:var(--ink)}
 .figh+.figs{margin-top:16px}
 .waste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;margin:36px 0 0;padding:0;list-style:none}
